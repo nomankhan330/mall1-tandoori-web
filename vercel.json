@@ -9,10 +9,10 @@
     }
   },
   "routes": [
-    { "src": "/js/(.*)", "dest": "/public/js/$1" },
-    { "src": "/manifest.json", "dest": "/public/manifest.json" },
-    { "src": "/favicon.ico", "dest": "/public/favicon.ico" },
-    { "src": "/robots.txt", "dest": "/public/robots.txt" },
+    { "src": "/js/(.*)", "dest": "/js/$1" },
+    { "src": "/manifest.json", "dest": "/manifest.json" },
+    { "src": "/favicon.ico", "dest": "/favicon.ico" },
+    { "src": "/robots.txt", "dest": "/robots.txt" },
     { "src": "/(.*)", "dest": "/api/index.php" }
   ],
   "crons": [
