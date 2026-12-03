@@ -10,7 +10,7 @@ Route::get('/', function () {
 
 Route::get('/setup-db-migrate', [CommandCenterController::class, 'setupMigrate']);
 
-Route::prefix('api')->group(function () {
+$registerApiRoutes = function () {
     Route::get('/auth/me', [AuthController::class, 'me']);
     Route::post('/auth/setup-admin', [AuthController::class, 'setupAdmin']);
     Route::post('/auth/login-admin', [AuthController::class, 'loginAdmin']);
@@ -24,4 +24,8 @@ Route::prefix('api')->group(function () {
     Route::post('/upload/media', [CommandCenterController::class, 'uploadMedia']);
     Route::get('/cron/rollover', [CommandCenterController::class, 'cronRollover']);
     Route::get('/setup/migrate', [CommandCenterController::class, 'setupMigrate']);
-});
+};
+
+// Works on local Laragon/cPanel (/api/...) AND Vercel PHP runtime (which strips /api prefix)
+Route::prefix('api')->group($registerApiRoutes);
+Route::group([], $registerApiRoutes);
