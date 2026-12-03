@@ -13,6 +13,7 @@
     { "src": "/manifest.json", "dest": "/manifest.json" },
     { "src": "/favicon.ico", "dest": "/favicon.ico" },
     { "src": "/robots.txt", "dest": "/robots.txt" },
+    { "src": "/api/(.*)", "dest": "/api/index.php" },
     { "src": "/(.*)", "dest": "/api/index.php" }
   ],
   "crons": [
@@ -33,8 +34,8 @@
     "APP_ROUTES_CACHE": "/tmp/routes.php",
     "APP_SERVICES_CACHE": "/tmp/services.php",
     "VIEW_COMPILED_PATH": "/tmp/views",
-    "CACHE_STORE": "database",
-    "SESSION_DRIVER": "database",
+    "CACHE_STORE": "array",
+    "SESSION_DRIVER": "cookie",
     "SESSION_LIFETIME": "10080",
     "SESSION_SECURE_COOKIE": "true",
     "QUEUE_CONNECTION": "sync",
