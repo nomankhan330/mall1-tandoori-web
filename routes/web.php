@@ -8,8 +8,7 @@ Route::get('/', function () {
     return view('command-center');
 });
 
-Route::get('/setup-db-migrate', [CommandCenterController::class, 'setupMigrate'])
-    ->withoutMiddleware([\Illuminate\Session\Middleware\StartSession::class]);
+Route::get('/setup-db-migrate', [CommandCenterController::class, 'setupMigrate']);
 
 Route::prefix('api')->group(function () {
     Route::get('/auth/me', [AuthController::class, 'me']);
