@@ -1,9 +1,98 @@
 // ============================================================================
-// MALL1 TANDOORI — LARAVEL + MYSQL REAL-TIME BACKEND BRIDGE
-// Connects the exact Executive Command Center UI to Laravel REST APIs
+// MALL1 TANDOORI — LARAVEL + MYSQL REAL-TIME BACKEND BRIDGE (OPTIMIZED v2)
+// - 1-Roundtrip Fast Login with Executive Spinner & Loading Overlay
+// - Instant Warm-Cache Boot + Background Revalidation
+// - Deduplicated Debounced MySQL Sync & Visibility-Aware Polling
 // ============================================================================
 (function () {
   const csrfToken = () => document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
+
+  // Inject lightweight login loader overlay & sync status pill
+  function ensureLoaderUI() {
+    if (!document.getElementById('m1t-auth-loader-overlay')) {
+      const overlay = document.createElement('div');
+      overlay.id = 'm1t-auth-loader-overlay';
+      overlay.className = 'fixed inset-0 z-[220] hidden items-center justify-center bg-slate-950/75 backdrop-blur-sm p-4';
+      overlay.innerHTML = `
+        <div class="glass-card rounded-3xl px-7 py-6 border border-amber-500/35 flex flex-col items-center gap-3 text-center max-w-xs w-full shadow-2xl">
+          <div class="relative w-14 h-14 flex items-center justify-center">
+            <div class="absolute inset-0 rounded-full border-4 border-amber-500/20"></div>
+            <div class="absolute inset-0 rounded-full border-4 border-transparent border-t-amber-400 border-r-orange-500 animate-spin"></div>
+            <i class="fa-solid fa-crown text-amber-400 text-lg"></i>
+          </div>
+          <div>
+            <div id="m1t-loader-title" class="font-display font-extrabold text-sm text-white">Authenticating...</div>
+            <div id="m1t-loader-sub" class="text-[11px] text-slate-400 mt-0.5">Connecting to Mall1 Tandoori Cloud</div>
+          </div>
+        </div>
+      `;
+      document.body.appendChild(overlay);
+    }
+
+    if (!document.getElementById('m1t-cloud-sync-pill')) {
+      const pill = document.createElement('div');
+      pill.id = 'm1t-cloud-sync-pill';
+      pill.className = 'fixed bottom-4 right-4 z-[160] hidden items-center gap-1.5 px-3 py-1.5 rounded-full glass-card border border-emerald-500/35 text-[11px] font-bold text-emerald-300 shadow-lg pointer-events-none transition-opacity duration-300';
+      document.body.appendChild(pill);
+    }
+  }
+
+  let syncPillTimer = null;
+  function showSyncPill(state) {
+    ensureLoaderUI();
+    const pill = document.getElementById('m1t-cloud-sync-pill');
+    if (!pill) return;
+    clearTimeout(syncPillTimer);
+    pill.classList.remove('hidden');
+    pill.classList.add('flex');
+    if (state === 'syncing') {
+      pill.innerHTML = '<i class="fa-solid fa-circle-notch fa-spin text-amber-400"></i><span>Saving...</span>';
+    } else if (state === 'saved') {
+      pill.innerHTML = '<i class="fa-solid fa-cloud-check text-emerald-400"></i><span>Synced</span>';
+      syncPillTimer = setTimeout(() => {
+        pill.classList.add('hidden');
+        pill.classList.remove('flex');
+      }, 1500);
+    } else {
+      pill.classList.add('hidden');
+      pill.classList.remove('flex');
+    }
+  }
+
+  function setAuthLoading(isLoading, formEl, titleText, subText) {
+    ensureLoaderUI();
+    const overlay = document.getElementById('m1t-auth-loader-overlay');
+    const titleEl = document.getElementById('m1t-loader-title');
+    const subEl = document.getElementById('m1t-loader-sub');
+
+    if (formEl) {
+      const btn = formEl.querySelector('button[type="submit"]');
+      if (btn) {
+        if (isLoading) {
+          if (!btn.dataset.origHtml) btn.dataset.origHtml = btn.innerHTML;
+          btn.disabled = true;
+          btn.classList.add('opacity-75', 'cursor-wait');
+          btn.innerHTML = '<i class="fa-solid fa-circle-notch fa-spin mr-1.5"></i> Please wait...';
+        } else {
+          btn.disabled = false;
+          btn.classList.remove('opacity-75', 'cursor-wait');
+          if (btn.dataset.origHtml) btn.innerHTML = btn.dataset.origHtml;
+        }
+      }
+    }
+
+    if (overlay) {
+      if (isLoading) {
+        if (titleEl && titleText) titleEl.textContent = titleText;
+        if (subEl && subText) subEl.textContent = subText;
+        overlay.classList.remove('hidden');
+        overlay.classList.add('flex');
+      } else {
+        overlay.classList.add('hidden');
+        overlay.classList.remove('flex');
+      }
+    }
+  }
 
   async function apiFetch(url, options = {}) {
     const headers = Object.assign(
@@ -34,78 +123,90 @@
   let syncLoTimer = null;
   let syncTmTimer = null;
   let isHydratingFromServer = false;
+  let lastCoreJson = '';
+  let lastLoJson = '';
 
   function pushCoreStateToMySQL() {
     if (isHydratingFromServer || !appState.currentSession) return;
     clearTimeout(syncCoreTimer);
     syncCoreTimer = setTimeout(async () => {
+      const bodyStr = JSON.stringify({
+        employees: appState.employees,
+        resigned: appState.resigned,
+        recycledIds: appState.recycledIds,
+        waLogs: (appState.waLogs || []).slice(0, 50),
+        sections: appState.sections,
+        designations: appState.designations,
+        portalUsers: appState.portalUsers,
+        adminNumbers: appState.adminNumbers,
+        settings: appState.settings,
+      });
+      if (bodyStr === lastCoreJson) return;
+      lastCoreJson = bodyStr;
+      showSyncPill('syncing');
       try {
-        await apiFetch('/api/state/sync', {
-          method: 'POST',
-          body: JSON.stringify({
-            employees: appState.employees,
-            resigned: appState.resigned,
-            recycledIds: appState.recycledIds,
-            waLogs: appState.waLogs,
-            sections: appState.sections,
-            designations: appState.designations,
-            portalUsers: appState.portalUsers,
-            adminNumbers: appState.adminNumbers,
-            settings: appState.settings,
-          }),
-        });
+        await apiFetch('/api/state/sync', { method: 'POST', body: bodyStr });
+        showSyncPill('saved');
       } catch (err) {
+        lastCoreJson = '';
+        showSyncPill('hide');
         console.warn('MySQL core sync warning:', err.message);
       }
-    }, 250);
+    }, 600);
   }
 
   function pushLeaveOvertimeToMySQL() {
     if (isHydratingFromServer || !appState.currentSession || typeof loState === 'undefined') return;
     clearTimeout(syncLoTimer);
     syncLoTimer = setTimeout(async () => {
+      const bodyStr = JSON.stringify({
+        leaveRequests: loState.leaveRequests || [],
+        overtimeLogs: loState.overtimeLogs || [],
+      });
+      if (bodyStr === lastLoJson) return;
+      lastLoJson = bodyStr;
+      showSyncPill('syncing');
       try {
-        await apiFetch('/api/leave-overtime/sync', {
-          method: 'POST',
-          body: JSON.stringify({
-            leaveRequests: loState.leaveRequests || [],
-            overtimeLogs: loState.overtimeLogs || [],
-          }),
-        });
+        await apiFetch('/api/leave-overtime/sync', { method: 'POST', body: bodyStr });
+        showSyncPill('saved');
       } catch (err) {
+        lastLoJson = '';
+        showSyncPill('hide');
         console.warn('MySQL leave/OT sync warning:', err.message);
       }
-    }, 200);
+    }, 350);
   }
 
   function pushTasksCalendarToMySQL() {
     if (isHydratingFromServer || !appState.currentSession) return;
     clearTimeout(syncTmTimer);
     syncTmTimer = setTimeout(async () => {
+      showSyncPill('syncing');
       try {
         const payload = {};
         if (typeof tmState !== 'undefined' && Array.isArray(tmState.tasks)) payload.tasks = tmState.tasks;
         if (typeof attCalState !== 'undefined') payload.attCalState = attCalState;
         try {
-          const ma = JSON.parse(localStorage.getItem('m1t_month_calendar_approvals_v1') || '{}');
-          payload.monthApprovals = ma;
+          payload.monthApprovals = JSON.parse(localStorage.getItem('m1t_month_calendar_approvals_v1') || '{}');
         } catch (e) {}
         try {
-          const tr = JSON.parse(localStorage.getItem('m1t_task_transfers_v1') || '{}');
-          payload.taskTransfers = tr;
+          payload.taskTransfers = JSON.parse(localStorage.getItem('m1t_task_transfers_v1') || '{}');
         } catch (e) {}
 
         await apiFetch('/api/tasks-calendar/sync', {
           method: 'POST',
           body: JSON.stringify(payload),
         });
+        showSyncPill('saved');
       } catch (err) {
+        showSyncPill('hide');
         console.warn('MySQL tasks/calendar sync warning:', err.message);
       }
-    }, 250);
+    }, 450);
   }
 
   function hydrateLocalFromServer(data) {
+    if (!data || typeof data !== 'object') return;
     isHydratingFromServer = true;
     try {
       if (Array.isArray(data.employees)) appState.employees = data.employees;
@@ -140,7 +241,7 @@
         localStorage.setItem('m1t_task_transfers_v1', JSON.stringify(data.taskTransfers));
       }
 
-      // Mirror to localStorage as warm cache
+      // Mirror to localStorage as instant warm cache
       localStorage.setItem(STORAGE_KEYS.EMPLOYEES, JSON.stringify(appState.employees));
       localStorage.setItem(STORAGE_KEYS.RESIGNED, JSON.stringify(appState.resigned));
       localStorage.setItem(STORAGE_KEYS.RECYCLED_IDS, JSON.stringify(appState.recycledIds));
@@ -150,9 +251,33 @@
       localStorage.setItem(STORAGE_KEYS.DESIGNATIONS, JSON.stringify(appState.designations));
       localStorage.setItem(STORAGE_KEYS.PORTAL_USERS, JSON.stringify(appState.portalUsers));
       localStorage.setItem(STORAGE_KEYS.ADMIN_NUMBERS, JSON.stringify(appState.adminNumbers));
+
+      lastCoreJson = JSON.stringify({
+        employees: appState.employees,
+        resigned: appState.resigned,
+        recycledIds: appState.recycledIds,
+        waLogs: (appState.waLogs || []).slice(0, 50),
+        sections: appState.sections,
+        designations: appState.designations,
+        portalUsers: appState.portalUsers,
+        adminNumbers: appState.adminNumbers,
+        settings: appState.settings,
+      });
     } finally {
       isHydratingFromServer = false;
     }
+  }
+
+  function finishLoginAndEnter(res, successMsg) {
+    localStorage.setItem(STORAGE_KEYS.SESSION, JSON.stringify(res.session));
+    if (res.bootstrap) {
+      hydrateLocalFromServer(res.bootstrap);
+      if (typeof populateDynamicDropdowns === 'function') populateDynamicDropdowns();
+      if (typeof enterDashboard === 'function') enterDashboard(res.session);
+    } else {
+      bootstrapFromLaravel(true);
+    }
+    if (successMsg) showToast(successMsg, 'success');
   }
 
   // Wrap persistence hooks so every UI mutation writes to MySQL
@@ -191,9 +316,10 @@
     }
   };
 
-  // Override Auth handlers to authenticate securely against Laravel + MySQL (bcrypt)
+  // Override Auth handlers with Instant 1-Roundtrip Login + Loader
   window.handleMasterSetupSubmit = async function (e) {
     e.preventDefault();
+    const form = e.target;
     const fullName = document.getElementById('setup-admin-name').value.trim();
     const username = document.getElementById('setup-admin-username').value.trim();
     const password = document.getElementById('setup-admin-password').value;
@@ -202,38 +328,42 @@
       showToast('Passwords do not match!', 'error');
       return;
     }
+    setAuthLoading(true, form, 'Creating Master Admin...', 'Setting up your cloud account');
     try {
       const res = await apiFetch('/api/auth/setup-admin', {
         method: 'POST',
         body: JSON.stringify({ fullName, username, password }),
       });
-      localStorage.setItem(STORAGE_KEYS.SESSION, JSON.stringify(res.session));
-      await bootstrapFromLaravel(true);
-      showToast('Master Admin account saved to MySQL database!', 'success');
+      finishLoginAndEnter(res, 'Master Admin account saved to Cloud MySQL!');
     } catch (err) {
       showToast(err.message || 'Admin setup failed.', 'error');
+    } finally {
+      setAuthLoading(false, form);
     }
   };
 
   window.handleAdminLogin = async function (e) {
     e.preventDefault();
+    const form = e.target;
     const username = document.getElementById('admin-login-username').value.trim();
     const password = document.getElementById('admin-login-password').value;
+    setAuthLoading(true, form, 'Signing in as Master Admin...', 'Loading live staff & attendance data');
     try {
       const res = await apiFetch('/api/auth/login-admin', {
         method: 'POST',
         body: JSON.stringify({ username, password }),
       });
-      localStorage.setItem(STORAGE_KEYS.SESSION, JSON.stringify(res.session));
-      await bootstrapFromLaravel(true);
-      showToast('Logged in via Laravel MySQL Server!', 'success');
+      finishLoginAndEnter(res, 'Welcome back, Master Admin!');
     } catch (err) {
       showToast(err.message || 'Invalid Master Admin credentials!', 'error');
+    } finally {
+      setAuthLoading(false, form);
     }
   };
 
   window.handleStaffLogin = async function (e) {
     e.preventDefault();
+    const form = e.target;
     const designation = document.getElementById('login-designation-select')?.value || '';
     let section = document.getElementById('login-section-select')?.value || 'ALL';
     if (section === '__MANUAL__') {
@@ -241,20 +371,22 @@
     }
     const username = document.getElementById('staff-login-username').value.trim();
     const password = document.getElementById('staff-login-password').value;
+    setAuthLoading(true, form, 'Signing in...', 'Loading your portal & live attendance');
     try {
       const res = await apiFetch('/api/auth/login-staff', {
         method: 'POST',
         body: JSON.stringify({ username, password, designation, section }),
       });
-      localStorage.setItem(STORAGE_KEYS.SESSION, JSON.stringify(res.session));
-      await bootstrapFromLaravel(true);
-      showToast(`Welcome, ${res.session.name}!`, 'success');
+      finishLoginAndEnter(res, `Welcome, ${res.session.name}!`);
     } catch (err) {
       showToast(err.message || 'Invalid staff credentials!', 'error');
+    } finally {
+      setAuthLoading(false, form);
     }
   };
 
   window.handleLogout = async function () {
+    setAuthLoading(true, null, 'Signing out...', 'Saving session safely');
     try {
       await apiFetch('/api/auth/logout', { method: 'POST' });
     } catch (e) {}
@@ -262,6 +394,7 @@
     appState.currentSession = null;
     document.getElementById('dashboard-screen')?.classList.add('hidden');
     document.getElementById('auth-screen')?.classList.remove('hidden');
+    setAuthLoading(false, null);
     showToast('Logged out safely.', 'info');
   };
 
@@ -291,20 +424,31 @@
     }
   }
 
-  // Multi-device silent polling every 20 seconds (skips while user is typing or modal is open)
+  // Visibility-aware multi-device polling every 45 seconds
   setInterval(() => {
-    if (!appState.currentSession) return;
+    if (document.hidden || !appState.currentSession) return;
     const tag = document.activeElement?.tagName;
     if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
     const openModal = document.querySelector('[id$="-modal"]:not(.hidden)');
     if (openModal) return;
     bootstrapFromLaravel(false);
-  }, 20000);
+  }, 45000);
 
-  // Initial server hydration on load
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', () => bootstrapFromLaravel(true));
-  } else {
+  // Instant warm-cache boot + background server revalidation
+  function startBridge() {
+    ensureLoaderUI();
+    try {
+      const cachedSession = JSON.parse(localStorage.getItem(STORAGE_KEYS.SESSION) || 'null');
+      if (cachedSession && typeof enterDashboard === 'function') {
+        enterDashboard(cachedSession);
+      }
+    } catch (e) {}
     bootstrapFromLaravel(true);
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', startBridge);
+  } else {
+    startBridge();
   }
 })();

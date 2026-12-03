@@ -24,6 +24,11 @@ class CommandCenterController extends Controller
 {
     public function bootstrap(Request $request): JsonResponse
     {
+        return response()->json($this->buildBootstrapPayload($request));
+    }
+
+    public function buildBootstrapPayload(Request $request): array
+    {
         $activeEmployees = Employee::where('is_resigned', false)->orderBy('id')->get()->map(fn ($e) => $this->serializeEmployee($e))->values();
         $resignedEmployees = Employee::where('is_resigned', true)->orderByDesc('updated_at')->get()->map(fn ($e) => $this->serializeResigned($e))->values();
 
@@ -38,7 +43,7 @@ class CommandCenterController extends Controller
             'permission' => $u->permission,
         ])->values();
 
-        $waLogs = WhatsappLog::orderByDesc('id')->limit(200)->get()->map(function ($w) {
+        $waLogs = WhatsappLog::orderByDesc('id')->limit(60)->get()->map(function ($w) {
             $extra = is_array($w->payload) ? $w->payload : [];
             return array_merge($extra, [
                 'id' => $w->uid,
@@ -118,7 +123,7 @@ class CommandCenterController extends Controller
 
         $settingsMap = AppSetting::pluck('value', 'key');
 
-        return response()->json([
+        return [
             'ok' => true,
             'session' => $request->session()->get('m1t_session'),
             'employees' => $activeEmployees,
@@ -145,7 +150,7 @@ class CommandCenterController extends Controller
             'attCalState' => $attCalState,
             'monthApprovals' => $monthApprovals,
             'taskTransfers' => $settingsMap['task_transfers'] ?? [],
-        ]);
+        ];
     }
 
     public function syncCoreState(Request $request): JsonResponse
@@ -271,10 +276,10 @@ class CommandCenterController extends Controller
                 PortalUser::where('is_admin', false)->whereNotIn('uid', $keepUids)->delete();
             }
 
-            // 3. Sync WhatsApp Logs
+            // 3. Sync WhatsApp Logs (latest 50 for fast TiDB sync)
             if (isset($data['waLogs']) && is_array($data['waLogs'])) {
                 $keepWa = [];
-                foreach (array_slice($data['waLogs'], 0, 200) as $idx => $w) {
+                foreach (array_slice($data['waLogs'], 0, 50) as $idx => $w) {
                     $uid = $w['id'] ?? ('wa-' . md5(($w['title'] ?? '') . ($w['time'] ?? $idx) . ($w['message'] ?? '')));
                     $keepWa[] = $uid;
                     WhatsappLog::updateOrCreate(

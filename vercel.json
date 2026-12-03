@@ -27,6 +27,7 @@
     "APP_NAME": "Mall1 Tandoori",
     "APP_ENV": "production",
     "APP_DEBUG": "false",
+    "BCRYPT_ROUNDS": "10",
     "LOG_CHANNEL": "stderr",
     "APP_CONFIG_CACHE": "/tmp/config.php",
     "APP_EVENTS_CACHE": "/tmp/events.php",

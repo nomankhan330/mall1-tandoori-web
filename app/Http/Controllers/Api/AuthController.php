@@ -55,8 +55,9 @@ class AuthController extends Controller
         ];
 
         $request->session()->put('m1t_session', $session);
+        $bootstrap = app(CommandCenterController::class)->buildBootstrapPayload($request);
 
-        return response()->json(['ok' => true, 'session' => $session]);
+        return response()->json(['ok' => true, 'session' => $session, 'bootstrap' => $bootstrap]);
     }
 
     public function loginAdmin(Request $request): JsonResponse
@@ -86,8 +87,9 @@ class AuthController extends Controller
         ];
 
         $request->session()->put('m1t_session', $session);
+        $bootstrap = app(CommandCenterController::class)->buildBootstrapPayload($request);
 
-        return response()->json(['ok' => true, 'session' => $session]);
+        return response()->json(['ok' => true, 'session' => $session, 'bootstrap' => $bootstrap]);
     }
 
     public function loginStaff(Request $request): JsonResponse
@@ -124,8 +126,9 @@ class AuthController extends Controller
             ];
 
             $request->session()->put('m1t_session', $session);
+            $bootstrap = app(CommandCenterController::class)->buildBootstrapPayload($request);
 
-            return response()->json(['ok' => true, 'session' => $session]);
+            return response()->json(['ok' => true, 'session' => $session, 'bootstrap' => $bootstrap]);
         }
 
         // 2. Check Direct Employee Login (by Emp ID or Name)
@@ -147,8 +150,9 @@ class AuthController extends Controller
             ];
 
             $request->session()->put('m1t_session', $session);
+            $bootstrap = app(CommandCenterController::class)->buildBootstrapPayload($request);
 
-            return response()->json(['ok' => true, 'session' => $session]);
+            return response()->json(['ok' => true, 'session' => $session, 'bootstrap' => $bootstrap]);
         }
 
         return response()->json([
