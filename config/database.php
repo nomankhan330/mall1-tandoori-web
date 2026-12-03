@@ -59,9 +59,26 @@ return [
             'prefix_indexes' => true,
             'strict' => true,
             'engine' => null,
-            'options' => extension_loaded('pdo_mysql') ? array_filter([
-                (PHP_VERSION_ID >= 80500 ? Mysql::ATTR_SSL_CA : PDO::MYSQL_ATTR_SSL_CA) => env('MYSQL_ATTR_SSL_CA'),
-            ]) : [],
+            'options' => extension_loaded('pdo_mysql') ? (function () {
+                $ca = env('MYSQL_ATTR_SSL_CA');
+                if ($ca && ! file_exists($ca)) {
+                    $ca = null;
+                }
+                if (! $ca && (env('VERCEL') || (string) env('DB_PORT') === '4000')) {
+                    foreach ([
+                        '/etc/pki/tls/certs/ca-bundle.crt',
+                        '/etc/ssl/certs/ca-certificates.crt',
+                        '/etc/ssl/cert.pem',
+                    ] as $candidate) {
+                        if (file_exists($candidate)) {
+                            $ca = $candidate;
+                            break;
+                        }
+                    }
+                }
+                $sslKey = PHP_VERSION_ID >= 80500 ? Mysql::ATTR_SSL_CA : PDO::MYSQL_ATTR_SSL_CA;
+                return $ca ? [$sslKey => $ca] : [];
+            })() : [],
         ],
 
         'mariadb' => [
@@ -79,9 +96,26 @@ return [
             'prefix_indexes' => true,
             'strict' => true,
             'engine' => null,
-            'options' => extension_loaded('pdo_mysql') ? array_filter([
-                (PHP_VERSION_ID >= 80500 ? Mysql::ATTR_SSL_CA : PDO::MYSQL_ATTR_SSL_CA) => env('MYSQL_ATTR_SSL_CA'),
-            ]) : [],
+            'options' => extension_loaded('pdo_mysql') ? (function () {
+                $ca = env('MYSQL_ATTR_SSL_CA');
+                if ($ca && ! file_exists($ca)) {
+                    $ca = null;
+                }
+                if (! $ca && (env('VERCEL') || (string) env('DB_PORT') === '4000')) {
+                    foreach ([
+                        '/etc/pki/tls/certs/ca-bundle.crt',
+                        '/etc/ssl/certs/ca-certificates.crt',
+                        '/etc/ssl/cert.pem',
+                    ] as $candidate) {
+                        if (file_exists($candidate)) {
+                            $ca = $candidate;
+                            break;
+                        }
+                    }
+                }
+                $sslKey = PHP_VERSION_ID >= 80500 ? Mysql::ATTR_SSL_CA : PDO::MYSQL_ATTR_SSL_CA;
+                return $ca ? [$sslKey => $ca] : [];
+            })() : [],
         ],
 
         'pgsql' => [

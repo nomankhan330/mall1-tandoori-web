@@ -510,18 +510,30 @@ class CommandCenterController extends Controller
             return response()->json(['ok' => false, 'message' => 'Unauthorized setup request. Pass ?secret=...'], 401);
         }
 
-        Artisan::call('migrate', ['--force' => true]);
-        $migrateOut = trim(Artisan::output());
+        try {
+            Artisan::call('migrate', ['--force' => true]);
+            $migrateOut = trim(Artisan::output());
 
-        Artisan::call('db:seed', ['--force' => true]);
-        $seedOut = trim(Artisan::output());
+            Artisan::call('db:seed', ['--force' => true]);
+            $seedOut = trim(Artisan::output());
 
-        return response()->json([
-            'ok' => true,
-            'message' => 'TiDB MySQL tables migrated & seeded successfully!',
-            'migrate' => $migrateOut,
-            'seed' => $seedOut,
-        ]);
+            return response()->json([
+                'ok' => true,
+                'message' => 'TiDB MySQL tables migrated & seeded successfully!',
+                'migrate' => $migrateOut,
+                'seed' => $seedOut,
+            ]);
+        } catch (\Throwable $e) {
+            return response()->json([
+                'ok' => false,
+                'error' => $e->getMessage(),
+                'dbHost' => config('database.connections.mysql.host'),
+                'dbPort' => config('database.connections.mysql.port'),
+                'dbDatabase' => config('database.connections.mysql.database'),
+                'dbUsername' => config('database.connections.mysql.username'),
+                'sslOptions' => config('database.connections.mysql.options'),
+            ], 500);
+        }
     }
 
     private function persistBase64IfNeeded(?string $value, string $kind, string $uuid): ?string
