@@ -1,0 +1,10 @@
+{
+  "name": "Mall1 Tandoori - Executive Command Center",
+  "short_name": "Mall1 Tandoori",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#060911",
+  "theme_color": "#ea580c",
+  "orientation": "any",
+  "description": "Executive Attendance, Leave & Overtime, Task Manager & WhatsApp Command Center"
+}

@@ -1,0 +1,43 @@
+{
+  "version": 2,
+  "framework": null,
+  "functions": {
+    "api/index.php": {
+      "runtime": "vercel-php@0.7.3"
+    }
+  },
+  "routes": [
+    { "src": "/js/(.*)", "dest": "/public/js/$1" },
+    { "src": "/manifest.json", "dest": "/public/manifest.json" },
+    { "src": "/favicon.ico", "dest": "/public/favicon.ico" },
+    { "src": "/robots.txt", "dest": "/public/robots.txt" },
+    { "src": "/(.*)", "dest": "/api/index.php" }
+  ],
+  "crons": [
+    {
+      "path": "/api/cron/rollover",
+      "schedule": "0 19 * * *"
+    }
+  ],
+  "env": {
+    "VERCEL": "1",
+    "APP_NAME": "Mall1 Tandoori",
+    "APP_ENV": "production",
+    "APP_DEBUG": "false",
+    "LOG_CHANNEL": "stderr",
+    "APP_CONFIG_CACHE": "/tmp/config.php",
+    "APP_EVENTS_CACHE": "/tmp/events.php",
+    "APP_PACKAGES_CACHE": "/tmp/packages.php",
+    "APP_ROUTES_CACHE": "/tmp/routes.php",
+    "APP_SERVICES_CACHE": "/tmp/services.php",
+    "VIEW_COMPILED_PATH": "/tmp/views",
+    "CACHE_STORE": "database",
+    "SESSION_DRIVER": "database",
+    "SESSION_LIFETIME": "10080",
+    "SESSION_SECURE_COOKIE": "true",
+    "QUEUE_CONNECTION": "sync",
+    "MEDIA_STORAGE_MODE": "database",
+    "DB_CONNECTION": "mysql",
+    "MYSQL_ATTR_SSL_CA": "/etc/ssl/certs/ca-certificates.crt"
+  }
+}
