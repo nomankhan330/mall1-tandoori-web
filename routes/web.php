@@ -17,6 +17,7 @@ $registerApiRoutes = function () {
     Route::post('/auth/login-staff', [AuthController::class, 'loginStaff']);
     Route::post('/auth/logout', [AuthController::class, 'logout']);
 
+    Route::get('/state/version', [CommandCenterController::class, 'stateVersion']);
     Route::get('/state/bootstrap', [CommandCenterController::class, 'bootstrap']);
     Route::post('/state/sync', [CommandCenterController::class, 'syncCoreState']);
     Route::post('/leave-overtime/sync', [CommandCenterController::class, 'syncLeaveOvertime']);

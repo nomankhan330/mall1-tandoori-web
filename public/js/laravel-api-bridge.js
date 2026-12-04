@@ -53,6 +53,12 @@
         pill.classList.add('hidden');
         pill.classList.remove('flex');
       }, 1500);
+    } else if (state === 'live') {
+      pill.innerHTML = '<i class="fa-solid fa-bolt text-sky-400"></i><span>Live Updated</span>';
+      syncPillTimer = setTimeout(() => {
+        pill.classList.add('hidden');
+        pill.classList.remove('flex');
+      }, 1800);
     } else {
       pill.classList.add('hidden');
       pill.classList.remove('flex');
@@ -123,63 +129,79 @@
   let syncLoTimer = null;
   let syncTmTimer = null;
   let isHydratingFromServer = false;
+  let isCheckingVersion = false;
+  let pendingWrites = 0;
+  let localSyncVersion = 0;
   let lastCoreJson = '';
   let lastLoJson = '';
 
   function pushCoreStateToMySQL() {
     if (isHydratingFromServer || !appState.currentSession) return;
     clearTimeout(syncCoreTimer);
+    pendingWrites++;
     syncCoreTimer = setTimeout(async () => {
-      const bodyStr = JSON.stringify({
-        employees: appState.employees,
-        resigned: appState.resigned,
-        recycledIds: appState.recycledIds,
-        waLogs: (appState.waLogs || []).slice(0, 50),
-        sections: appState.sections,
-        designations: appState.designations,
-        portalUsers: appState.portalUsers,
-        adminNumbers: appState.adminNumbers,
-        settings: appState.settings,
-      });
-      if (bodyStr === lastCoreJson) return;
-      lastCoreJson = bodyStr;
-      showSyncPill('syncing');
       try {
-        await apiFetch('/api/state/sync', { method: 'POST', body: bodyStr });
+        const bodyStr = JSON.stringify({
+          employees: appState.employees,
+          resigned: appState.resigned,
+          recycledIds: appState.recycledIds,
+          waLogs: (appState.waLogs || []).slice(0, 50),
+          sections: appState.sections,
+          designations: appState.designations,
+          portalUsers: appState.portalUsers,
+          adminNumbers: appState.adminNumbers,
+          settings: appState.settings,
+        });
+        if (bodyStr === lastCoreJson) return;
+        lastCoreJson = bodyStr;
+        showSyncPill('syncing');
+        const res = await apiFetch('/api/state/sync', { method: 'POST', body: bodyStr });
+        if (res && typeof res.syncVersion === 'number') {
+          localSyncVersion = Math.max(localSyncVersion, res.syncVersion);
+        }
         showSyncPill('saved');
       } catch (err) {
         lastCoreJson = '';
         showSyncPill('hide');
         console.warn('MySQL core sync warning:', err.message);
+      } finally {
+        pendingWrites = Math.max(0, pendingWrites - 1);
       }
-    }, 600);
+    }, 450);
   }
 
   function pushLeaveOvertimeToMySQL() {
     if (isHydratingFromServer || !appState.currentSession || typeof loState === 'undefined') return;
     clearTimeout(syncLoTimer);
+    pendingWrites++;
     syncLoTimer = setTimeout(async () => {
-      const bodyStr = JSON.stringify({
-        leaveRequests: loState.leaveRequests || [],
-        overtimeLogs: loState.overtimeLogs || [],
-      });
-      if (bodyStr === lastLoJson) return;
-      lastLoJson = bodyStr;
-      showSyncPill('syncing');
       try {
-        await apiFetch('/api/leave-overtime/sync', { method: 'POST', body: bodyStr });
+        const bodyStr = JSON.stringify({
+          leaveRequests: loState.leaveRequests || [],
+          overtimeLogs: loState.overtimeLogs || [],
+        });
+        if (bodyStr === lastLoJson) return;
+        lastLoJson = bodyStr;
+        showSyncPill('syncing');
+        const res = await apiFetch('/api/leave-overtime/sync', { method: 'POST', body: bodyStr });
+        if (res && typeof res.syncVersion === 'number') {
+          localSyncVersion = Math.max(localSyncVersion, res.syncVersion);
+        }
         showSyncPill('saved');
       } catch (err) {
         lastLoJson = '';
         showSyncPill('hide');
         console.warn('MySQL leave/OT sync warning:', err.message);
+      } finally {
+        pendingWrites = Math.max(0, pendingWrites - 1);
       }
-    }, 350);
+    }, 300);
   }
 
   function pushTasksCalendarToMySQL() {
     if (isHydratingFromServer || !appState.currentSession) return;
     clearTimeout(syncTmTimer);
+    pendingWrites++;
     syncTmTimer = setTimeout(async () => {
       showSyncPill('syncing');
       try {
@@ -193,22 +215,30 @@
           payload.taskTransfers = JSON.parse(localStorage.getItem('m1t_task_transfers_v1') || '{}');
         } catch (e) {}
 
-        await apiFetch('/api/tasks-calendar/sync', {
+        const res = await apiFetch('/api/tasks-calendar/sync', {
           method: 'POST',
           body: JSON.stringify(payload),
         });
+        if (res && typeof res.syncVersion === 'number') {
+          localSyncVersion = Math.max(localSyncVersion, res.syncVersion);
+        }
         showSyncPill('saved');
       } catch (err) {
         showSyncPill('hide');
         console.warn('MySQL tasks/calendar sync warning:', err.message);
+      } finally {
+        pendingWrites = Math.max(0, pendingWrites - 1);
       }
-    }, 450);
+    }, 350);
   }
 
   function hydrateLocalFromServer(data) {
     if (!data || typeof data !== 'object') return;
     isHydratingFromServer = true;
     try {
+      if (typeof data.syncVersion === 'number') {
+        localSyncVersion = Math.max(localSyncVersion, data.syncVersion);
+      }
       if (Array.isArray(data.employees)) appState.employees = data.employees;
       if (Array.isArray(data.resigned)) appState.resigned = data.resigned;
       if (Array.isArray(data.recycledIds)) appState.recycledIds = data.recycledIds;
@@ -424,15 +454,34 @@
     }
   }
 
-  // Visibility-aware multi-device polling every 45 seconds
-  setInterval(() => {
-    if (document.hidden || !appState.currentSession) return;
+  // Smart Version-Check Real-Time Sync every 3 seconds (Web <-> Android APK, ~20 bytes per check)
+  async function checkForRemoteUpdates() {
+    if (document.hidden || !appState.currentSession || isCheckingVersion || pendingWrites > 0) return;
     const tag = document.activeElement?.tagName;
     if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
     const openModal = document.querySelector('[id$="-modal"]:not(.hidden)');
     if (openModal) return;
-    bootstrapFromLaravel(false);
-  }, 45000);
+
+    isCheckingVersion = true;
+    try {
+      const res = await apiFetch('/api/state/version');
+      const remoteV = Number(res?.v || 0);
+      if (remoteV > localSyncVersion && pendingWrites === 0) {
+        await bootstrapFromLaravel(false);
+        showSyncPill('live');
+      }
+    } catch (e) {
+      // Silent retry on next tick
+    } finally {
+      isCheckingVersion = false;
+    }
+  }
+
+  setInterval(checkForRemoteUpdates, 3000);
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) checkForRemoteUpdates();
+  });
+  window.addEventListener('focus', () => checkForRemoteUpdates());
 
   // Instant warm-cache boot + background server revalidation
   function startBridge() {

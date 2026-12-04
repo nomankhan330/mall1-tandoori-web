@@ -22,6 +22,23 @@ use Illuminate\Support\Str;
 
 class CommandCenterController extends Controller
 {
+    public function stateVersion(): JsonResponse
+    {
+        $row = AppSetting::where('key', 'sync_version')->first();
+        $v = is_array($row?->value) ? (int) ($row->value['v'] ?? 1) : 1;
+
+        return response()->json(['v' => $v]);
+    }
+
+    private function bumpSyncVersion(): int
+    {
+        $row = AppSetting::where('key', 'sync_version')->first();
+        $next = (is_array($row?->value) ? (int) ($row->value['v'] ?? 1) : 1) + 1;
+        AppSetting::updateOrCreate(['key' => 'sync_version'], ['value' => ['v' => $next]]);
+
+        return $next;
+    }
+
     public function bootstrap(Request $request): JsonResponse
     {
         return response()->json($this->buildBootstrapPayload($request));
@@ -125,6 +142,7 @@ class CommandCenterController extends Controller
 
         return [
             'ok' => true,
+            'syncVersion' => is_array($settingsMap['sync_version'] ?? null) ? (int) ($settingsMap['sync_version']['v'] ?? 1) : 1,
             'session' => $request->session()->get('m1t_session'),
             'employees' => $activeEmployees,
             'resigned' => $resignedEmployees,
@@ -316,7 +334,9 @@ class CommandCenterController extends Controller
             }
         });
 
-        return response()->json(['ok' => true, 'syncedAt' => now('Asia/Karachi')->toISOString()]);
+        $syncVersion = $this->bumpSyncVersion();
+
+        return response()->json(['ok' => true, 'syncVersion' => $syncVersion, 'syncedAt' => now('Asia/Karachi')->toISOString()]);
     }
 
     public function syncLeaveOvertime(Request $request): JsonResponse
@@ -390,7 +410,9 @@ class CommandCenterController extends Controller
             }
         });
 
-        return response()->json(['ok' => true]);
+        $syncVersion = $this->bumpSyncVersion();
+
+        return response()->json(['ok' => true, 'syncVersion' => $syncVersion]);
     }
 
     public function syncTasksAndCalendar(Request $request): JsonResponse
@@ -468,7 +490,9 @@ class CommandCenterController extends Controller
             }
         });
 
-        return response()->json(['ok' => true]);
+        $syncVersion = $this->bumpSyncVersion();
+
+        return response()->json(['ok' => true, 'syncVersion' => $syncVersion]);
     }
 
     public function uploadMedia(Request $request): JsonResponse
