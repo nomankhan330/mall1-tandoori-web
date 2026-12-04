@@ -290,10 +290,12 @@
 
       if (typeof tmState !== 'undefined' && Array.isArray(data.tasks)) {
         tmState.tasks = data.tasks;
+        localStorage.setItem('m1t_task_manager_v1', JSON.stringify(tmState));
       }
       if (typeof attCalState !== 'undefined' && data.attCalState && typeof data.attCalState === 'object') {
         Object.keys(attCalState).forEach(k => delete attCalState[k]);
         Object.assign(attCalState, data.attCalState);
+        localStorage.setItem('m1t_editable_att_calendar_v1', JSON.stringify(attCalState));
       }
       if (data.monthApprovals && typeof data.monthApprovals === 'object') {
         localStorage.setItem('m1t_month_calendar_approvals_v1', JSON.stringify(data.monthApprovals));
@@ -365,20 +367,25 @@
     };
   }
 
-  if (typeof saveTaskManagerAndCalendarData === 'function') {
-    const _origSaveTm = saveTaskManagerAndCalendarData;
-    window.saveTaskManagerAndCalendarData = function () {
+  if (typeof saveTaskManagerData === 'function') {
+    const _origSaveTm = saveTaskManagerData;
+    window.saveTaskManagerData = function () {
       _origSaveTm();
       pushTasksCalendarToMySQL();
     };
   }
 
-  // Intercept IIFE-scoped Month Calendar Approvals & Task Transfer writes for instant MySQL sync
+  // Intercept Task Manager, Editable Attendance Calendar, Month Approvals & Task Transfer writes for instant MySQL sync
   const _origLsSetItem = Storage.prototype.setItem;
   Storage.prototype.setItem = function (key, value) {
     _origLsSetItem.call(this, key, value);
     if (this === window.localStorage && !isHydratingFromServer) {
-      if (key === 'm1t_month_calendar_approvals_v1' || key === 'm1t_task_transfers_v1') {
+      if (
+        key === 'm1t_task_manager_v1' ||
+        key === 'm1t_editable_att_calendar_v1' ||
+        key === 'm1t_month_calendar_approvals_v1' ||
+        key === 'm1t_task_transfers_v1'
+      ) {
         pushTasksCalendarToMySQL();
       }
     }
