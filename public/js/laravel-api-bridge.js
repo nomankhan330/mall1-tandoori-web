@@ -101,17 +101,23 @@
   }
 
   async function apiFetch(url, options = {}) {
+    const method = (options.method || 'GET').toUpperCase();
+    const finalUrl = method === 'GET'
+      ? url + (url.includes('?') ? '&' : '?') + '_t=' + Date.now()
+      : url;
     const headers = Object.assign(
       {
         'Accept': 'application/json',
+        'Cache-Control': 'no-cache',
         'X-CSRF-TOKEN': csrfToken(),
         'X-Requested-With': 'XMLHttpRequest',
       },
       options.body && !(options.body instanceof FormData) ? { 'Content-Type': 'application/json' } : {},
       options.headers || {}
     );
-    const res = await fetch(url, {
+    const res = await fetch(finalUrl, {
       credentials: 'same-origin',
+      cache: 'no-store',
       ...options,
       headers,
     });
@@ -128,33 +134,51 @@
   let syncCoreTimer = null;
   let syncLoTimer = null;
   let syncTmTimer = null;
+  let hasInitialHydrated = false;
   let isHydratingFromServer = false;
   let isCheckingVersion = false;
-  let pendingWrites = 0;
+  let coreDirty = false;
+  let loDirty = false;
+  let tmDirty = false;
+  let inFlightWrites = 0;
   let localSyncVersion = 0;
   let lastCoreJson = '';
   let lastLoJson = '';
 
+  function hasPendingWrites() {
+    return coreDirty || loDirty || tmDirty || inFlightWrites > 0;
+  }
+
+  function handleSyncAuthError(err) {
+    if (err && (err.status === 401 || err.status === 419)) {
+      if (typeof showToast === 'function') {
+        showToast('Session expired — please refresh & login again to sync.', 'error');
+      }
+    }
+  }
+
   function pushCoreStateToMySQL() {
-    if (isHydratingFromServer || !appState.currentSession) return;
+    if (!hasInitialHydrated || isHydratingFromServer || !appState.currentSession) return;
     clearTimeout(syncCoreTimer);
-    pendingWrites++;
+    coreDirty = true;
     syncCoreTimer = setTimeout(async () => {
+      coreDirty = false;
+      const bodyStr = JSON.stringify({
+        employees: appState.employees,
+        resigned: appState.resigned,
+        recycledIds: appState.recycledIds,
+        waLogs: (appState.waLogs || []).slice(0, 50),
+        sections: appState.sections,
+        designations: appState.designations,
+        portalUsers: appState.portalUsers,
+        adminNumbers: appState.adminNumbers,
+        settings: appState.settings,
+      });
+      if (bodyStr === lastCoreJson) return;
+      lastCoreJson = bodyStr;
+      inFlightWrites++;
+      showSyncPill('syncing');
       try {
-        const bodyStr = JSON.stringify({
-          employees: appState.employees,
-          resigned: appState.resigned,
-          recycledIds: appState.recycledIds,
-          waLogs: (appState.waLogs || []).slice(0, 50),
-          sections: appState.sections,
-          designations: appState.designations,
-          portalUsers: appState.portalUsers,
-          adminNumbers: appState.adminNumbers,
-          settings: appState.settings,
-        });
-        if (bodyStr === lastCoreJson) return;
-        lastCoreJson = bodyStr;
-        showSyncPill('syncing');
         const res = await apiFetch('/api/state/sync', { method: 'POST', body: bodyStr });
         if (res && typeof res.syncVersion === 'number') {
           localSyncVersion = Math.max(localSyncVersion, res.syncVersion);
@@ -163,26 +187,29 @@
       } catch (err) {
         lastCoreJson = '';
         showSyncPill('hide');
+        handleSyncAuthError(err);
         console.warn('MySQL core sync warning:', err.message);
       } finally {
-        pendingWrites = Math.max(0, pendingWrites - 1);
+        inFlightWrites = Math.max(0, inFlightWrites - 1);
       }
-    }, 450);
+    }, 350);
   }
 
   function pushLeaveOvertimeToMySQL() {
-    if (isHydratingFromServer || !appState.currentSession || typeof loState === 'undefined') return;
+    if (!hasInitialHydrated || isHydratingFromServer || !appState.currentSession || typeof loState === 'undefined') return;
     clearTimeout(syncLoTimer);
-    pendingWrites++;
+    loDirty = true;
     syncLoTimer = setTimeout(async () => {
+      loDirty = false;
+      const bodyStr = JSON.stringify({
+        leaveRequests: loState.leaveRequests || [],
+        overtimeLogs: loState.overtimeLogs || [],
+      });
+      if (bodyStr === lastLoJson) return;
+      lastLoJson = bodyStr;
+      inFlightWrites++;
+      showSyncPill('syncing');
       try {
-        const bodyStr = JSON.stringify({
-          leaveRequests: loState.leaveRequests || [],
-          overtimeLogs: loState.overtimeLogs || [],
-        });
-        if (bodyStr === lastLoJson) return;
-        lastLoJson = bodyStr;
-        showSyncPill('syncing');
         const res = await apiFetch('/api/leave-overtime/sync', { method: 'POST', body: bodyStr });
         if (res && typeof res.syncVersion === 'number') {
           localSyncVersion = Math.max(localSyncVersion, res.syncVersion);
@@ -191,18 +218,21 @@
       } catch (err) {
         lastLoJson = '';
         showSyncPill('hide');
+        handleSyncAuthError(err);
         console.warn('MySQL leave/OT sync warning:', err.message);
       } finally {
-        pendingWrites = Math.max(0, pendingWrites - 1);
+        inFlightWrites = Math.max(0, inFlightWrites - 1);
       }
-    }, 300);
+    }, 250);
   }
 
   function pushTasksCalendarToMySQL() {
-    if (isHydratingFromServer || !appState.currentSession) return;
+    if (!hasInitialHydrated || isHydratingFromServer || !appState.currentSession) return;
     clearTimeout(syncTmTimer);
-    pendingWrites++;
+    tmDirty = true;
     syncTmTimer = setTimeout(async () => {
+      tmDirty = false;
+      inFlightWrites++;
       showSyncPill('syncing');
       try {
         const payload = {};
@@ -225,11 +255,12 @@
         showSyncPill('saved');
       } catch (err) {
         showSyncPill('hide');
+        handleSyncAuthError(err);
         console.warn('MySQL tasks/calendar sync warning:', err.message);
       } finally {
-        pendingWrites = Math.max(0, pendingWrites - 1);
+        inFlightWrites = Math.max(0, inFlightWrites - 1);
       }
-    }, 350);
+    }, 300);
   }
 
   function hydrateLocalFromServer(data) {
@@ -293,6 +324,13 @@
         adminNumbers: appState.adminNumbers,
         settings: appState.settings,
       });
+      if (typeof loState !== 'undefined') {
+        lastLoJson = JSON.stringify({
+          leaveRequests: loState.leaveRequests || [],
+          overtimeLogs: loState.overtimeLogs || [],
+        });
+      }
+      hasInitialHydrated = true;
     } finally {
       isHydratingFromServer = false;
     }
@@ -456,7 +494,7 @@
 
   // Smart Version-Check Real-Time Sync every 3 seconds (Web <-> Android APK, ~20 bytes per check)
   async function checkForRemoteUpdates() {
-    if (document.hidden || !appState.currentSession || isCheckingVersion || pendingWrites > 0) return;
+    if (!hasInitialHydrated || document.hidden || !appState.currentSession || isCheckingVersion || hasPendingWrites()) return;
     const tag = document.activeElement?.tagName;
     if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
     const openModal = document.querySelector('[id$="-modal"]:not(.hidden)');
@@ -466,7 +504,7 @@
     try {
       const res = await apiFetch('/api/state/version');
       const remoteV = Number(res?.v || 0);
-      if (remoteV > localSyncVersion && pendingWrites === 0) {
+      if (remoteV > localSyncVersion && !hasPendingWrites()) {
         await bootstrapFromLaravel(false);
         showSyncPill('live');
       }

@@ -27,7 +27,8 @@ class CommandCenterController extends Controller
         $row = AppSetting::where('key', 'sync_version')->first();
         $v = is_array($row?->value) ? (int) ($row->value['v'] ?? 1) : 1;
 
-        return response()->json(['v' => $v]);
+        return response()->json(['v' => $v])
+            ->header('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0');
     }
 
     private function bumpSyncVersion(): int
@@ -41,7 +42,8 @@ class CommandCenterController extends Controller
 
     public function bootstrap(Request $request): JsonResponse
     {
-        return response()->json($this->buildBootstrapPayload($request));
+        return response()->json($this->buildBootstrapPayload($request))
+            ->header('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0');
     }
 
     public function buildBootstrapPayload(Request $request): array
