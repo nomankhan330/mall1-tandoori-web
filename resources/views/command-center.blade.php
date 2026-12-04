@@ -427,6 +427,63 @@ html.light .main-nav-btn.main-nav-active #wa-badge-count {
   background-color: #ffffff !important;
   color: #b45309 !important;
 }
+
+/* ===================================================================== */
+/* MOBILE / ANDROID APK RESPONSIVE POLISH (ONLY <= 640px — DESKTOP SAFE) */
+/* ===================================================================== */
+@media (max-width: 640px) {
+  html, body {
+    overflow-x: hidden !important;
+    max-width: 100vw !important;
+  }
+
+  /* Prevent tall modals from clipping above top edge on mobile screens */
+  [id$="-modal"].flex {
+    align-items: flex-start !important;
+    padding: 12px 10px 24px 10px !important;
+  }
+  [id$="-modal"] > .glass-card {
+    margin-top: 8px !important;
+    margin-bottom: 24px !important;
+    padding: 16px !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    overflow-x: hidden !important;
+  }
+
+  /* Prevent any input / select / flex row inside modals or cards from overflowing right edge */
+  [id$="-modal"] input:not([type="checkbox"]):not([type="radio"]),
+  [id$="-modal"] select,
+  [id$="-modal"] textarea,
+  .glass-card input:not([type="checkbox"]):not([type="radio"]),
+  .glass-card select {
+    max-width: 100% !important;
+    min-width: 0 !important;
+    box-sizing: border-box !important;
+  }
+
+  /* Wrap tight horizontal form rows inside modals cleanly on small phones */
+  [id$="-modal"] .flex.gap-2 {
+    flex-wrap: wrap !important;
+  }
+  [id$="-modal"] .flex.gap-2 > select,
+  [id$="-modal"] .flex.gap-2 > input {
+    min-width: 0 !important;
+  }
+
+  /* Compact header & nav padding for mobile APK */
+  #app-viewport-container {
+    padding-left: 10px !important;
+    padding-right: 10px !important;
+  }
+  #main-navigation-bar {
+    padding: 10px !important;
+  }
+  .main-nav-btn {
+    padding: 7px 10px !important;
+    font-size: 11px !important;
+  }
+}
 </style>
 <meta name="csrf-token" content="{{ csrf_token() }}" />
 <link rel="manifest" href="/manifest.json" />
@@ -2068,11 +2125,11 @@ html.light .main-nav-btn.main-nav-active #wa-badge-count {
             <label class="block text-xs font-semibold text-amber-300 mb-1">
               Employee ID Number <span class="text-slate-400 font-normal">(Auto-assigned or pick Recycled Resigned ID)</span>
             </label>
-            <div class="flex gap-2">
+            <div class="flex flex-col sm:flex-row gap-2">
               <input type="text" id="emp-id-input" placeholder="e.g. M1T-101"
-                class="flex-1 px-3.5 py-2.5 rounded-xl bg-slate-900 border border-white/15 text-xs font-bold text-amber-300 focus:outline-none focus:border-amber-400" />
+                class="w-full sm:flex-1 min-w-0 px-3.5 py-2.5 rounded-xl bg-slate-900 border border-white/15 text-xs font-bold text-amber-300 focus:outline-none focus:border-amber-400" />
               <select id="emp-recycled-id-select" onchange="applyRecycledId(this.value)"
-                class="px-3 py-2.5 rounded-xl bg-slate-900 border border-emerald-500/30 text-xs text-emerald-300 focus:outline-none">
+                class="w-full sm:w-auto min-w-0 px-3 py-2.5 rounded-xl bg-slate-900 border border-emerald-500/30 text-xs text-emerald-300 focus:outline-none">
                 <option value="">-- Recycled IDs --</option>
               </select>
             </div>
