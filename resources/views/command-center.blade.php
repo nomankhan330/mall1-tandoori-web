@@ -165,7 +165,9 @@ input[type="date"] {
 }
 #lo-leave-from::-webkit-calendar-picker-indicator,
 #lo-leave-to::-webkit-calendar-picker-indicator,
-#lo-ot-date::-webkit-calendar-picker-indicator {
+#lo-ot-date::-webkit-calendar-picker-indicator,
+#self-leave-from::-webkit-calendar-picker-indicator,
+#self-leave-to::-webkit-calendar-picker-indicator {
   opacity: 0;
   pointer-events: none;
 }
@@ -3569,6 +3571,11 @@ function renderEmployeeSelfPortal() {
       <!-- Employee Assigned Task Panel (Auto-shows Pending Task, Working, Completed -> Submit -> Waiting for Approval -> Done until next task) -->
       <div id="emp-self-assigned-tasks-section" class="p-4 rounded-2xl bg-slate-950/85 border border-amber-500/35 space-y-3">
         ${typeof buildEmployeeSelfTasksHTML === 'function' ? buildEmployeeSelfTasksHTML(emp.uuid) : ''}
+      </div>
+
+      <!-- Employee Self Leave Request & Approval Status (Synced Live to Admin Leave & Overtime Hub) -->
+      <div id="emp-self-leave-section" class="p-4 sm:p-5 rounded-2xl bg-slate-950/85 border border-purple-500/35 space-y-4">
+        ${typeof buildEmployeeSelfLeaveHTML === 'function' ? buildEmployeeSelfLeaveHTML(emp) : ''}
       </div>
 
       <!-- Today's Out / Break History -->
@@ -9092,6 +9099,146 @@ function renderLeaveOvertimeTab() {
   }
 
   setLeaveOvertimeSubView(loState.subView || 'ALL');
+}
+
+function syncSelfLeaveDateRange() {
+  const fromEl = document.getElementById('self-leave-from');
+  const toEl = document.getElementById('self-leave-to');
+  const typeEl = document.getElementById('self-leave-type');
+  const badge = document.getElementById('self-leave-days-badge');
+  if (fromEl && toEl && fromEl.value) {
+    toEl.min = fromEl.value;
+    if (!toEl.value || toEl.value < fromEl.value) toEl.value = fromEl.value;
+  }
+  if (badge) {
+    const days = calculateInclusiveDays(fromEl?.value, toEl?.value, typeEl?.value);
+    badge.textContent = days === 0.5 ? '0.5 Day (Half Day)' : `${days} Day${days > 1 ? 's' : ''}`;
+  }
+}
+
+function handleEmployeeSelfLeaveSubmit(e, empUuid) {
+  e.preventDefault();
+  const emp = (appState.employees || []).find(x => x.uuid === empUuid);
+  if (!emp) return;
+
+  const leaveType = document.getElementById('self-leave-type')?.value || 'Casual Leave';
+  const fromDate = document.getElementById('self-leave-from')?.value;
+  const toDate = document.getElementById('self-leave-to')?.value;
+  const reason = (document.getElementById('self-leave-reason')?.value || '').trim();
+  if (!fromDate || !toDate || !reason) {
+    showToast('Please select dates and enter a leave reason.', 'error');
+    return;
+  }
+
+  const days = calculateInclusiveDays(fromDate, toDate, leaveType);
+  const entry = {
+    id: 'LR-SELF-' + Date.now() + '-' + Math.floor(Math.random() * 1000),
+    empUuid: emp.uuid,
+    empId: emp.empId || '',
+    empName: emp.name,
+    section: emp.section || 'Staff',
+    leaveType,
+    fromDate,
+    toDate,
+    days,
+    reason,
+    status: 'PENDING',
+    source: 'EMPLOYEE_SELF',
+    createdBy: `${emp.name} (Employee)`,
+    createdAt: new Date().toISOString()
+  };
+
+  loState.leaveRequests.unshift(entry);
+  saveLeaveOvertimeData();
+  renderEmployeeSelfPortal();
+  showToast(`Leave request (${days}d) submitted! Waiting for Admin approval.`, 'success');
+}
+
+function buildEmployeeSelfLeaveHTML(emp) {
+  const todayKey = typeof getTodayDateKey === 'function' ? getTodayDateKey() : new Date().toISOString().slice(0, 10);
+  const myLeaves = (loState.leaveRequests || []).filter(r => r.empUuid === emp.uuid);
+  const myApprovedOt = (loState.overtimeLogs || [])
+    .filter(o => o.empUuid === emp.uuid && o.status === 'APPROVED')
+    .reduce((s, o) => s + Number(o.hours || 0), 0);
+
+  return `
+    <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-white/10">
+      <div>
+        <h4 class="text-xs sm:text-sm font-extrabold uppercase tracking-wider text-purple-300 flex items-center gap-2">
+          <i class="fa-solid fa-calendar-plus text-purple-400"></i> Apply Leave Request & My Leave Status
+        </h4>
+        <p class="text-[11px] text-slate-400">Submit leave directly to Admin — approval status updates live.</p>
+      </div>
+      <div class="flex items-center gap-2 text-[11px]">
+        <span class="px-2.5 py-1 rounded-full bg-sky-500/15 border border-sky-400/30 text-sky-300 font-bold">Approved OT: ${myApprovedOt.toFixed(1)}h</span>
+        <span class="px-2.5 py-1 rounded-full bg-purple-500/15 border border-purple-400/30 text-purple-300 font-bold">Requests: ${myLeaves.length}</span>
+      </div>
+    </div>
+
+    <form id="self-leave-form" onsubmit="handleEmployeeSelfLeaveSubmit(event, '${emp.uuid}')" class="space-y-3 text-xs">
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <div>
+          <label class="block text-[11px] font-semibold text-slate-300 mb-1">Leave Type</label>
+          <select id="self-leave-type" required onchange="syncSelfLeaveDateRange()" class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-white/15 text-white">
+            <option value="Casual Leave">Casual Leave</option>
+            <option value="Sick Leave">Sick Leave</option>
+            <option value="Emergency Leave">Emergency Leave</option>
+            <option value="Half Day Leave">Half Day Leave</option>
+            <option value="Annual / Tour Leave">Annual / Tour Leave</option>
+            <option value="Weekly Off">Weekly Off</option>
+            <option value="Unpaid Leave">Unpaid Leave</option>
+          </select>
+        </div>
+        <div>
+          <label for="self-leave-from" class="block text-[11px] font-semibold text-slate-300 mb-1">From Date</label>
+          <div class="relative flex items-center">
+            <input type="date" id="self-leave-from" value="${todayKey}" required onclick="openLoDatePicker('self-leave-from')" onchange="syncSelfLeaveDateRange()"
+              class="w-full pl-3 pr-9 py-2 rounded-xl bg-slate-900 border border-white/15 text-white cursor-pointer" />
+            <button type="button" onclick="openLoDatePicker('self-leave-from')" class="absolute right-2.5 text-amber-400 cursor-pointer">
+              <i class="fa-regular fa-calendar-days"></i>
+            </button>
+          </div>
+        </div>
+        <div>
+          <label for="self-leave-to" class="block text-[11px] font-semibold text-slate-300 mb-1">To Date</label>
+          <div class="relative flex items-center">
+            <input type="date" id="self-leave-to" value="${todayKey}" min="${todayKey}" required onclick="openLoDatePicker('self-leave-to')" onchange="syncSelfLeaveDateRange()"
+              class="w-full pl-3 pr-9 py-2 rounded-xl bg-slate-900 border border-white/15 text-white cursor-pointer" />
+            <button type="button" onclick="openLoDatePicker('self-leave-to')" class="absolute right-2.5 text-amber-400 cursor-pointer">
+              <i class="fa-regular fa-calendar-days"></i>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="flex flex-col sm:flex-row gap-2.5 items-stretch sm:items-end">
+        <div class="flex-1">
+          <div class="flex items-center justify-between mb-1">
+            <label class="text-[11px] font-semibold text-slate-300">Reason / Remarks</label>
+            <span id="self-leave-days-badge" class="text-[11px] font-bold text-amber-300">1 Day</span>
+          </div>
+          <input type="text" id="self-leave-reason" required placeholder="e.g., Fever, family urgency, personal work..."
+            class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-white/15 text-white" />
+        </div>
+        <button type="submit" class="px-4 py-2.5 rounded-xl ember-gradient ember-gradient-hover text-white text-xs font-extrabold cursor-pointer shadow-lg shadow-orange-600/20 whitespace-nowrap">
+          <i class="fa-solid fa-paper-plane mr-1"></i> Apply Leave
+        </button>
+      </div>
+    </form>
+
+    <div class="space-y-2 pt-2 border-t border-white/10">
+      <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400">My Leave History</p>
+      ${myLeaves.length ? myLeaves.map(r => `
+        <div class="p-3 rounded-xl bg-slate-900/90 border border-white/10 flex flex-wrap items-center justify-between gap-2 text-xs">
+          <div>
+            <p class="font-bold text-white">${escapeLoHtml(r.leaveType)} <span class="text-amber-300">(${r.days} day${r.days === 1 ? '' : 's'})</span></p>
+            <p class="text-[11px] text-slate-400">${escapeLoHtml(r.fromDate)} → ${escapeLoHtml(r.toDate)} • ${escapeLoHtml(r.reason)}</p>
+          </div>
+          <div>${getLoStatusBadge(r.status)}</div>
+        </div>
+      `).join('') : '<p class="text-xs text-slate-400">No leave requests submitted yet.</p>'}
+    </div>
+  `;
 }
 
 // ============================================================================
