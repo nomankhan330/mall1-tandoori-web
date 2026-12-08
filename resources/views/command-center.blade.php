@@ -556,7 +556,7 @@ html.light .main-nav-btn.main-nav-active #wa-badge-count {
           <i class="fa-brands fa-whatsapp text-emerald-400 text-lg"></i>
           <div>
             <p class="font-semibold text-white">Irfan Pitafi AI WhatsApp Dispatch</p>
-            <p class="text-[11px] text-emerald-300">03704079717 • Instant Leave & Late Alerts</p>
+            <p class="text-[11px] text-emerald-300">Official Admin • Instant Leave & Late Alerts</p>
           </div>
         </div>
         <div class="flex items-center gap-3 p-3 rounded-2xl bg-white/[0.03] border border-white/5">
@@ -807,11 +807,11 @@ html.light .main-nav-btn.main-nav-active #wa-badge-count {
           <span id="sound-label">Voice ON</span>
         </button>
 
-        <!-- Direct WhatsApp Link to Irfan Pitafi -->
+        <!-- Direct WhatsApp Link to Irfan Pitafi (Number Hidden for Privacy) -->
         <a href="https://wa.me/message/SKPDUNCDFSRIO1" target="_blank" rel="noopener noreferrer"
           class="px-3.5 py-2 rounded-xl wa-gradient text-white text-xs font-bold shadow-lg shadow-emerald-600/25 flex items-center gap-1.5 transition">
           <i class="fa-brands fa-whatsapp text-sm"></i>
-          <span>Irfan Pitafi (03704079717)</span>
+          <span>Irfan Pitafi • WhatsApp</span>
         </a>
 
         <!-- Logout -->
@@ -841,6 +841,14 @@ html.light .main-nav-btn.main-nav-active #wa-badge-count {
       </div>
 
       <div class="flex flex-wrap items-center gap-2">
+        <span class="text-[11px] font-bold text-amber-300 flex items-center gap-1">
+          <i class="fa-solid fa-code-branch"></i> Branch:
+        </span>
+        <select id="global-branch-filter" onchange="setActiveBranchFilter(this.value)"
+          class="px-3 py-1.5 rounded-xl bg-slate-950/90 border border-amber-500/35 text-xs font-bold text-amber-300 focus:outline-none cursor-pointer">
+          <option value="ALL">All Branches</option>
+        </select>
+
         <span class="text-[11px] font-bold text-slate-400">Employee View Access:</span>
         <select id="employee-view-mode-select" onchange="changeEmployeeViewMode(this.value)"
           class="px-3 py-1.5 rounded-xl bg-slate-950/90 border border-sky-500/35 text-xs font-bold text-sky-300 focus:outline-none cursor-pointer">
@@ -1080,14 +1088,14 @@ html.light .main-nav-btn.main-nav-active #wa-badge-count {
             </div>
             <div>
               <h2 class="font-display text-lg font-extrabold text-white">WhatsApp AI Automation</h2>
-              <p class="text-xs text-emerald-300 font-semibold">Primary: Irfan Pitafi • 03704079717 (+ Multi-Admin)</p>
+              <p class="text-xs text-emerald-300 font-semibold">Primary: Irfan Pitafi • Official Admin (+ Multi-Admin)</p>
             </div>
           </div>
 
           <div class="p-3.5 rounded-2xl bg-slate-950/80 border border-white/10 space-y-2 text-xs">
             <div class="flex items-center justify-between">
               <span class="text-slate-400">Executive WhatsApp Number:</span>
-              <span class="font-bold text-white">03704079717 (+923704079717)</span>
+              <span class="font-bold text-emerald-300"><i class="fa-solid fa-shield-halved mr-1"></i>Private (Hidden)</span>
             </div>
             <div class="flex items-center justify-between">
               <span class="text-slate-400">Direct Business Link:</span>
@@ -1551,6 +1559,54 @@ html.light .main-nav-btn.main-nav-active #wa-badge-count {
             </form>
 
             <div id="admin-numbers-list" class="space-y-2 max-h-48 overflow-y-auto"></div>
+          </div>
+
+          <!-- Multi-Branch & Gmail Notifications Manager -->
+          <div class="glass-card rounded-3xl p-6 space-y-4 border border-amber-500/25">
+            <div>
+              <h3 class="font-display text-base font-extrabold text-white flex items-center gap-2">
+                <i class="fa-solid fa-code-branch text-amber-400"></i> Restaurant Branches Manager
+              </h3>
+              <p class="text-xs text-slate-400">Add or remove restaurant branches across cities (e.g., Burewala, Lahore, Multan).</p>
+            </div>
+            <form onsubmit="handleAddBranch(event)" class="flex gap-2">
+              <input type="text" id="new-branch-name" required placeholder="New Branch (e.g., Lahore Branch)"
+                class="flex-1 px-3 py-2 rounded-xl bg-slate-950/90 border border-white/10 text-xs text-white focus:outline-none focus:border-amber-400" />
+              <button type="submit" class="px-3.5 py-2 rounded-xl ember-gradient text-white text-xs font-bold cursor-pointer">
+                + Branch
+              </button>
+            </form>
+            <div id="branches-tags-list" class="flex flex-wrap gap-1.5"></div>
+
+            <div class="h-px bg-white/10 my-2"></div>
+
+            <div>
+              <h3 class="font-display text-base font-extrabold text-white flex items-center gap-2">
+                <i class="fa-solid fa-envelope text-emerald-400"></i> Gmail Notification Alerts (Free SMTP)
+              </h3>
+              <p class="text-xs text-slate-400">Receive instant Gmail alerts on Leave Requests, Approvals & Overtime without needing a custom domain.</p>
+            </div>
+            <form onsubmit="handleSaveGmailSettings(event)" class="space-y-2.5 text-xs">
+              <div>
+                <label class="block text-[11px] font-semibold text-slate-300 mb-1">Admin Notification Gmail(s) (comma-separated)</label>
+                <input type="text" id="gmail-notify-to-input" placeholder="e.g., owner@gmail.com, manager@gmail.com"
+                  class="w-full px-3 py-2 rounded-xl bg-slate-950/90 border border-white/10 text-white focus:outline-none focus:border-emerald-400" />
+              </div>
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <label class="inline-flex items-center gap-2 text-slate-300 cursor-pointer">
+                  <input type="checkbox" id="gmail-notify-enabled-checkbox" class="rounded bg-slate-900 border-white/20 text-emerald-500" />
+                  <span>Auto-Send Gmail Alerts</span>
+                </label>
+                <div class="flex items-center gap-2">
+                  <button type="submit" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold cursor-pointer">
+                    Save Gmail
+                  </button>
+                  <button type="button" onclick="sendTestGmailNotification()" class="px-3.5 py-2 rounded-xl bg-sky-600/80 hover:bg-sky-500 text-white text-xs font-bold cursor-pointer">
+                    <i class="fa-solid fa-paper-plane mr-1"></i> Test Email
+                  </button>
+                </div>
+              </div>
+            </form>
           </div>
 
           <!-- Manual Sections & Manual Designations Manager -->
@@ -2147,6 +2203,12 @@ html.light .main-nav-btn.main-nav-active #wa-badge-count {
 
       <!-- Optional Details Grid -->
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div>
+          <label class="block text-xs font-semibold text-amber-300 mb-1"><i class="fa-solid fa-code-branch mr-1"></i>Restaurant Branch</label>
+          <select id="emp-branch-input"
+            class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950/90 border border-amber-500/30 text-xs text-white focus:outline-none focus:border-amber-400">
+          </select>
+        </div>
         <div>
           <label class="block text-xs font-semibold text-slate-300 mb-1">Restaurant Section <span class="text-slate-500">(Optional)</span></label>
           <select id="emp-section-input"
@@ -4870,6 +4932,8 @@ function openEnrollModal(editUuid = null) {
     document.getElementById('emp-edit-uuid').value = emp.uuid;
     document.getElementById('emp-id-input').value = emp.empId;
     document.getElementById('emp-name-input').value = emp.name;
+    const brSel = document.getElementById('emp-branch-input');
+    if (brSel) brSel.value = emp.branch || (appState.settings.branches && appState.settings.branches[0]) || 'Mall-1 Burewala (Main)';
     document.getElementById('emp-section-input').value = emp.section;
     document.getElementById('emp-role-input').value = emp.role || '';
     document.getElementById('emp-whatsapp-input').value = emp.whatsapp || '';
@@ -4966,6 +5030,7 @@ function handleSaveEmployee(e) {
   const editUuid = document.getElementById('emp-edit-uuid').value;
   const empId = document.getElementById('emp-id-input').value.trim() || generateNextEmployeeId();
   const name = document.getElementById('emp-name-input').value.trim();
+  const branch = document.getElementById('emp-branch-input')?.value || (appState.settings.branches && appState.settings.branches[0]) || 'Mall-1 Burewala (Main)';
   const section = document.getElementById('emp-section-input').value || 'Kitchen';
   const role = document.getElementById('emp-role-input').value.trim() || 'Restaurant Staff';
   const whatsapp = document.getElementById('emp-whatsapp-input').value.trim();
@@ -4991,6 +5056,7 @@ function handleSaveEmployee(e) {
         ...existing,
         empId,
         name,
+        branch,
         section,
         role,
         whatsapp,
@@ -5012,6 +5078,7 @@ function handleSaveEmployee(e) {
       uuid: 'emp-' + Date.now(),
       empId,
       name,
+      branch,
       section,
       role,
       whatsapp,
@@ -5988,25 +6055,30 @@ function ensureExtendedEmployeeData() {
 function getVisibleEmployeesByViewMode() {
   ensureExtendedEmployeeData();
   const globalMode = document.getElementById('employee-view-mode-select')?.value || 'ALL_VIEW';
+  const activeBranch = document.getElementById('global-branch-filter')?.value || appState.settings.activeBranch || 'ALL';
   const session = appState.currentSession;
+
+  const branchFiltered = activeBranch && activeBranch !== 'ALL'
+    ? appState.employees.filter(e => (e.branch || 'Mall-1 Burewala (Main)') === activeBranch)
+    : appState.employees;
 
   if (globalMode === 'OWN_PROFILE_ONLY') {
     const selectedUuid = document.getElementById('own-profile-employee-select')?.value
       || session?.employeeUuid
-      || (appState.employees[0] && appState.employees[0].uuid);
-    const match = appState.employees.filter(e => e.uuid === selectedUuid);
-    return match.length ? match : appState.employees.slice(0, 1);
+      || (branchFiltered[0] && branchFiltered[0].uuid);
+    const match = branchFiltered.filter(e => e.uuid === selectedUuid);
+    return match.length ? match : branchFiltered.slice(0, 1);
   }
 
   if (globalMode === 'LIMITED_VIEW') {
     if (session && session.section && session.section !== 'ALL') {
-      const secList = appState.employees.filter(e => e.section === session.section);
+      const secList = branchFiltered.filter(e => e.section === session.section);
       if (secList.length) return secList;
     }
-    return appState.employees.slice(0, Math.min(3, appState.employees.length));
+    return branchFiltered.slice(0, Math.min(3, branchFiltered.length));
   }
 
-  return appState.employees;
+  return branchFiltered;
 }
 
 function quickSwitchRoleMode(roleName) {
@@ -6944,7 +7016,7 @@ function handleSaveTaskItem(e) {
       deadline,
       reviewer,
       status: 'Pending Task',
-      rating: 4,
+      rating: 0,
       createdAt: getPKTDateParts().time12Short + ' PKT'
     });
     showToast(`New task assigned by ${assignedByRole}!`, 'success');
@@ -7022,9 +7094,15 @@ function renderTaskManager() {
       const emp = appState.employees.find(e => e.uuid === t.assignedToUuid) || { name: 'Staff', empId: '-' };
       const handEmp = t.handoverToUuid ? appState.employees.find(e => e.uuid === t.handoverToUuid) : null;
       const isOverdue = t.deadline && t.status !== 'Completed Task' && t.status !== 'Cancelled' && (new Date(t.deadline).getTime() < Date.now());
-      const starsHtml = [1, 2, 3, 4, 5].map(n => `
-        <button type="button" onclick="setTaskRating('${t.id}', ${n})" class="cursor-pointer text-sm ${n <= (t.rating || 0) ? 'text-amber-400' : 'text-slate-600'}">★</button>
-      `).join('');
+      const starsHtml = t.status === 'Completed (Waiting for Approval)'
+        ? [1, 2, 3, 4, 5].map(n => `
+            <button type="button" onclick="setTaskRating('${t.id}', ${n})" title="Rate ${n} star(s)" class="cursor-pointer text-sm ${n <= (t.rating || 0) ? 'text-amber-400' : 'text-slate-600 hover:text-amber-300'}">★</button>
+          `).join('')
+        : t.status === 'Completed Task'
+          ? (Number(t.rating) > 0
+              ? `<span class="text-amber-400 text-xs font-bold">${'★'.repeat(Number(t.rating))}</span>`
+              : `<span class="text-[10px] text-slate-400">Approved</span>`)
+          : `<span class="text-[10px] text-slate-500 italic">Rate on Submit</span>`;
 
       const statusBadge = t.status === 'Completed Task'
         ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40'
@@ -8205,9 +8283,15 @@ document.addEventListener('DOMContentLoaded', () => {
           const trReq = transferRequests[t.id];
           const canTransfer = ['Pending Task', 'Working Task', 'Cancelled'].includes(t.status);
 
-          const starsHtml = [1, 2, 3, 4, 5].map(n =>
-            `<button type="button" onclick="setTaskRating('${t.id}', ${n})" class="cursor-pointer text-sm ${n <= (t.rating || 0) ? 'text-amber-400' : 'text-slate-600'}">★</button>`
-          ).join('');
+          const starsHtml = t.status === 'Completed (Waiting for Approval)'
+            ? [1, 2, 3, 4, 5].map(n =>
+                `<button type="button" onclick="setTaskRating('${t.id}', ${n})" title="Rate ${n} star(s)" class="cursor-pointer text-sm ${n <= (t.rating || 0) ? 'text-amber-400' : 'text-slate-600 hover:text-amber-300'}">★</button>`
+              ).join('')
+            : t.status === 'Completed Task'
+              ? (Number(t.rating) > 0
+                  ? `<span class="text-amber-400 text-xs font-bold">${'★'.repeat(Number(t.rating))}</span>`
+                  : `<span class="text-[10px] text-slate-400">Approved</span>`)
+              : `<span class="text-[10px] text-slate-500 italic">Rate on Submit</span>`;
 
           return `
             <tr class="hover:bg-white/[0.02]">
@@ -8990,7 +9074,24 @@ function renderLeaveOvertimeTab() {
 
   const leavesTbody = document.getElementById('lo-leaves-tbody');
   if (leavesTbody) {
-    leavesTbody.innerHTML = filteredLeaves.length ? filteredLeaves.map(r => `
+    leavesTbody.innerHTML = filteredLeaves.length ? filteredLeaves.map(r => {
+      const isEditing = !!loEditRows[r.id];
+      const isFinalized = r.status === 'APPROVED' || r.status === 'REJECTED';
+      const actionsHtml = !canManage
+        ? `<button type="button" onclick="notifyLeaveOrOvertimeWhatsApp('LEAVE', '${r.id}')" title="Send WhatsApp" class="px-2 py-1 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/35 text-emerald-300 text-[10px] font-bold cursor-pointer"><i class="fa-brands fa-whatsapp"></i></button>`
+        : (!isFinalized || isEditing)
+          ? `
+            ${r.status !== 'APPROVED' ? `<button type="button" onclick="updateLeaveRequestStatus('${r.id}', 'APPROVED'); delete loEditRows['${r.id}'];" class="px-2 py-1 rounded-lg bg-emerald-600/80 hover:bg-emerald-500 text-white text-[10px] font-bold cursor-pointer">Approve</button>` : ''}
+            ${r.status !== 'REJECTED' ? `<button type="button" onclick="updateLeaveRequestStatus('${r.id}', 'REJECTED'); delete loEditRows['${r.id}'];" class="px-2 py-1 rounded-lg bg-rose-600/80 hover:bg-rose-500 text-white text-[10px] font-bold cursor-pointer">Reject</button>` : ''}
+            <button type="button" onclick="deleteLeaveRequest('${r.id}')" title="Delete" class="px-2 py-1 rounded-lg bg-rose-500/20 hover:bg-rose-500/35 text-rose-300 text-[10px] font-bold cursor-pointer"><i class="fa-solid fa-trash"></i></button>
+            ${isEditing ? `<button type="button" onclick="toggleLoRowEdit('${r.id}')" class="px-2 py-1 rounded-lg bg-white/10 text-slate-300 text-[10px] font-bold cursor-pointer">Done</button>` : ''}
+            <button type="button" onclick="notifyLeaveOrOvertimeWhatsApp('LEAVE', '${r.id}')" title="Send WhatsApp" class="px-2 py-1 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/35 text-emerald-300 text-[10px] font-bold cursor-pointer"><i class="fa-brands fa-whatsapp"></i></button>
+          `
+          : `
+            <button type="button" onclick="toggleLoRowEdit('${r.id}')" class="px-2.5 py-1 rounded-lg bg-amber-500/20 hover:bg-amber-500/35 border border-amber-400/40 text-amber-300 text-[10px] font-bold cursor-pointer"><i class="fa-solid fa-pen-to-square mr-1"></i>Edit</button>
+            <button type="button" onclick="notifyLeaveOrOvertimeWhatsApp('LEAVE', '${r.id}')" title="Send WhatsApp" class="px-2 py-1 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/35 text-emerald-300 text-[10px] font-bold cursor-pointer"><i class="fa-brands fa-whatsapp"></i></button>
+          `;
+      return `
       <tr class="hover:bg-white/[0.03] transition">
         <td class="p-3">
           <div class="font-bold text-white">${escapeLoHtml(r.empName)}</div>
@@ -9003,14 +9104,10 @@ function renderLeaveOvertimeTab() {
         </td>
         <td class="p-3 text-slate-300 max-w-xs truncate" title="${escapeLoHtml(r.reason)}">${escapeLoHtml(r.reason)}</td>
         <td class="p-3">${getLoStatusBadge(r.status)}</td>
-        <td class="p-3 text-right whitespace-nowrap space-x-1">
-          ${canManage && r.status !== 'APPROVED' ? `<button type="button" onclick="updateLeaveRequestStatus('${r.id}', 'APPROVED')" class="px-2 py-1 rounded-lg bg-emerald-600/80 hover:bg-emerald-500 text-white text-[10px] font-bold cursor-pointer">Approve</button>` : ''}
-          ${canManage && r.status !== 'REJECTED' ? `<button type="button" onclick="updateLeaveRequestStatus('${r.id}', 'REJECTED')" class="px-2 py-1 rounded-lg bg-rose-600/80 hover:bg-rose-500 text-white text-[10px] font-bold cursor-pointer">Reject</button>` : ''}
-          <button type="button" onclick="notifyLeaveOrOvertimeWhatsApp('LEAVE', '${r.id}')" title="Send WhatsApp" class="px-2 py-1 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/35 text-emerald-300 text-[10px] font-bold cursor-pointer"><i class="fa-brands fa-whatsapp"></i></button>
-          ${canManage ? `<button type="button" onclick="deleteLeaveRequest('${r.id}')" title="Delete" class="px-2 py-1 rounded-lg bg-white/5 hover:bg-rose-500/30 text-slate-300 text-[10px] cursor-pointer"><i class="fa-solid fa-trash"></i></button>` : ''}
-        </td>
+        <td class="p-3 text-right whitespace-nowrap space-x-1">${actionsHtml}</td>
       </tr>
-    `).join('') : `<tr><td colspan="6" class="p-6 text-center text-slate-400">No leave requests found for selected filter.</td></tr>`;
+    `;
+    }).join('') : `<tr><td colspan="6" class="p-6 text-center text-slate-400">No leave requests found for selected filter.</td></tr>`;
   }
 
   // Filter Overtime Logs
@@ -9022,7 +9119,24 @@ function renderLeaveOvertimeTab() {
 
   const otTbody = document.getElementById('lo-ot-tbody');
   if (otTbody) {
-    otTbody.innerHTML = filteredOt.length ? filteredOt.map(o => `
+    otTbody.innerHTML = filteredOt.length ? filteredOt.map(o => {
+      const isEditing = !!loEditRows[o.id];
+      const isFinalized = o.status === 'APPROVED' || o.status === 'REJECTED';
+      const actionsHtml = !canManage
+        ? `<button type="button" onclick="notifyLeaveOrOvertimeWhatsApp('OVERTIME', '${o.id}')" title="Send WhatsApp" class="px-2 py-1 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/35 text-emerald-300 text-[10px] font-bold cursor-pointer"><i class="fa-brands fa-whatsapp"></i></button>`
+        : (!isFinalized || isEditing)
+          ? `
+            ${o.status !== 'APPROVED' ? `<button type="button" onclick="updateOvertimeStatus('${o.id}', 'APPROVED'); delete loEditRows['${o.id}'];" class="px-2 py-1 rounded-lg bg-emerald-600/80 hover:bg-emerald-500 text-white text-[10px] font-bold cursor-pointer">Approve</button>` : ''}
+            ${o.status !== 'REJECTED' ? `<button type="button" onclick="updateOvertimeStatus('${o.id}', 'REJECTED'); delete loEditRows['${o.id}'];" class="px-2 py-1 rounded-lg bg-rose-600/80 hover:bg-rose-500 text-white text-[10px] font-bold cursor-pointer">Reject</button>` : ''}
+            <button type="button" onclick="deleteOvertimeLog('${o.id}')" title="Delete" class="px-2 py-1 rounded-lg bg-rose-500/20 hover:bg-rose-500/35 text-rose-300 text-[10px] font-bold cursor-pointer"><i class="fa-solid fa-trash"></i></button>
+            ${isEditing ? `<button type="button" onclick="toggleLoRowEdit('${o.id}')" class="px-2 py-1 rounded-lg bg-white/10 text-slate-300 text-[10px] font-bold cursor-pointer">Done</button>` : ''}
+            <button type="button" onclick="notifyLeaveOrOvertimeWhatsApp('OVERTIME', '${o.id}')" title="Send WhatsApp" class="px-2 py-1 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/35 text-emerald-300 text-[10px] font-bold cursor-pointer"><i class="fa-brands fa-whatsapp"></i></button>
+          `
+          : `
+            <button type="button" onclick="toggleLoRowEdit('${o.id}')" class="px-2.5 py-1 rounded-lg bg-amber-500/20 hover:bg-amber-500/35 border border-amber-400/40 text-amber-300 text-[10px] font-bold cursor-pointer"><i class="fa-solid fa-pen-to-square mr-1"></i>Edit</button>
+            <button type="button" onclick="notifyLeaveOrOvertimeWhatsApp('OVERTIME', '${o.id}')" title="Send WhatsApp" class="px-2 py-1 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/35 text-emerald-300 text-[10px] font-bold cursor-pointer"><i class="fa-brands fa-whatsapp"></i></button>
+          `;
+      return `
       <tr class="hover:bg-white/[0.03] transition">
         <td class="p-3">
           <div class="font-bold text-white">${escapeLoHtml(o.empName)}</div>
@@ -9033,14 +9147,10 @@ function renderLeaveOvertimeTab() {
         <td class="p-3 text-amber-200">${escapeLoHtml(o.rateType)}</td>
         <td class="p-3 text-slate-300 max-w-xs truncate" title="${escapeLoHtml(o.reason)}">${escapeLoHtml(o.reason)}</td>
         <td class="p-3">${getLoStatusBadge(o.status)}</td>
-        <td class="p-3 text-right whitespace-nowrap space-x-1">
-          ${canManage && o.status !== 'APPROVED' ? `<button type="button" onclick="updateOvertimeStatus('${o.id}', 'APPROVED')" class="px-2 py-1 rounded-lg bg-emerald-600/80 hover:bg-emerald-500 text-white text-[10px] font-bold cursor-pointer">Approve</button>` : ''}
-          ${canManage && o.status !== 'REJECTED' ? `<button type="button" onclick="updateOvertimeStatus('${o.id}', 'REJECTED')" class="px-2 py-1 rounded-lg bg-rose-600/80 hover:bg-rose-500 text-white text-[10px] font-bold cursor-pointer">Reject</button>` : ''}
-          <button type="button" onclick="notifyLeaveOrOvertimeWhatsApp('OVERTIME', '${o.id}')" title="Send WhatsApp" class="px-2 py-1 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/35 text-emerald-300 text-[10px] font-bold cursor-pointer"><i class="fa-brands fa-whatsapp"></i></button>
-          ${canManage ? `<button type="button" onclick="deleteOvertimeLog('${o.id}')" title="Delete" class="px-2 py-1 rounded-lg bg-white/5 hover:bg-rose-500/30 text-slate-300 text-[10px] cursor-pointer"><i class="fa-solid fa-trash"></i></button>` : ''}
-        </td>
+        <td class="p-3 text-right whitespace-nowrap space-x-1">${actionsHtml}</td>
       </tr>
-    `).join('') : `<tr><td colspan="7" class="p-6 text-center text-slate-400">No overtime logs found for selected filter.</td></tr>`;
+    `;
+    }).join('') : `<tr><td colspan="7" class="p-6 text-center text-slate-400">No overtime logs found for selected filter.</td></tr>`;
   }
 
   // Staff Summary Grid
@@ -9240,6 +9350,203 @@ function buildEmployeeSelfLeaveHTML(emp) {
     </div>
   `;
 }
+
+// ============================================================================
+// PHASE 1: EDIT ROW TOGGLE, MULTI-BRANCH MANAGER & GMAIL NOTIFICATIONS
+// ============================================================================
+const loEditRows = {};
+
+function toggleLoRowEdit(id) {
+  if (loEditRows[id]) delete loEditRows[id];
+  else loEditRows[id] = true;
+  renderLeaveOvertimeTab();
+}
+
+function ensureBranchesInitialized() {
+  if (!appState.settings) appState.settings = {};
+  if (!Array.isArray(appState.settings.branches) || !appState.settings.branches.length) {
+    appState.settings.branches = ['Mall-1 Burewala (Main)', 'Lahore Branch', 'Multan Branch'];
+  }
+  if (!appState.settings.activeBranch) {
+    appState.settings.activeBranch = 'ALL';
+  }
+}
+
+function renderBranchControls() {
+  ensureBranchesInitialized();
+  const branches = appState.settings.branches;
+
+  const topFilter = document.getElementById('global-branch-filter');
+  if (topFilter) {
+    const cur = appState.settings.activeBranch || 'ALL';
+    topFilter.innerHTML = `<option value="ALL">All Branches (${branches.length})</option>` +
+      branches.map(b => `<option value="${escapeLoHtml(b)}">${escapeLoHtml(b)}</option>`).join('');
+    topFilter.value = (cur === 'ALL' || branches.includes(cur)) ? cur : 'ALL';
+  }
+
+  const enrollSel = document.getElementById('emp-branch-input');
+  if (enrollSel) {
+    const prev = enrollSel.value;
+    enrollSel.innerHTML = branches.map(b => `<option value="${escapeLoHtml(b)}">${escapeLoHtml(b)}</option>`).join('');
+    if (prev && branches.includes(prev)) enrollSel.value = prev;
+  }
+
+  const tagsEl = document.getElementById('branches-tags-list');
+  if (tagsEl) {
+    tagsEl.innerHTML = branches.map(b => `
+      <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-amber-500/15 border border-amber-400/35 text-amber-300 text-[11px] font-bold">
+        <i class="fa-solid fa-store text-[10px]"></i> ${escapeLoHtml(b)}
+        ${branches.length > 1 ? `<button type="button" onclick="removeBranch('${escapeLoHtml(b).replace(/'/g, "\\'")}')" class="text-rose-300 hover:text-rose-200 cursor-pointer ml-0.5">&times;</button>` : ''}
+      </span>
+    `).join('');
+  }
+}
+
+function setActiveBranchFilter(branchVal) {
+  ensureBranchesInitialized();
+  appState.settings.activeBranch = branchVal || 'ALL';
+  saveAllData();
+  if (typeof refreshAllViews === 'function') refreshAllViews();
+}
+
+function handleAddBranch(e) {
+  e.preventDefault();
+  ensureBranchesInitialized();
+  const input = document.getElementById('new-branch-name');
+  const val = (input?.value || '').trim();
+  if (!val) return;
+  if (appState.settings.branches.some(b => b.toLowerCase() === val.toLowerCase())) {
+    showToast('Branch already exists.', 'info');
+    return;
+  }
+  appState.settings.branches.push(val);
+  if (input) input.value = '';
+  saveAllData();
+  renderBranchControls();
+  showToast(`Branch "${val}" added!`, 'success');
+}
+
+function removeBranch(branchName) {
+  ensureBranchesInitialized();
+  if (appState.settings.branches.length <= 1) {
+    showToast('At least one branch must remain active.', 'error');
+    return;
+  }
+  appState.settings.branches = appState.settings.branches.filter(b => b !== branchName);
+  if (appState.settings.activeBranch === branchName) appState.settings.activeBranch = 'ALL';
+  saveAllData();
+  renderBranchControls();
+  if (typeof refreshAllViews === 'function') refreshAllViews();
+  showToast(`Branch "${branchName}" removed.`, 'info');
+}
+
+function renderGmailSettingsUI() {
+  const toInput = document.getElementById('gmail-notify-to-input');
+  const chk = document.getElementById('gmail-notify-enabled-checkbox');
+  if (toInput) toInput.value = appState.settings?.gmailNotifyTo || '';
+  if (chk) chk.checked = !!appState.settings?.gmailNotifyEnabled;
+}
+
+function handleSaveGmailSettings(e) {
+  e.preventDefault();
+  const toVal = (document.getElementById('gmail-notify-to-input')?.value || '').trim();
+  const enabled = !!document.getElementById('gmail-notify-enabled-checkbox')?.checked;
+  appState.settings.gmailNotifyTo = toVal;
+  appState.settings.gmailNotifyEnabled = enabled;
+  saveAllData();
+  showToast('Gmail notification settings saved!', 'success');
+}
+
+async function sendAutoGmailAlert(subject, bodyText, forceSend = false) {
+  const enabled = !!appState.settings?.gmailNotifyEnabled;
+  const to = (appState.settings?.gmailNotifyTo || '').trim();
+  if (!forceSend && (!enabled || !to)) return;
+  if (!to) {
+    showToast('Please enter at least one recipient Gmail address first.', 'error');
+    return;
+  }
+  try {
+    const csrf = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
+    const res = await fetch('/api/notifications/gmail', {
+      method: 'POST',
+      credentials: 'same-origin',
+      headers: {
+        'Content-Type': 'application/json',
+        'Accept': 'application/json',
+        'X-CSRF-TOKEN': csrf,
+        'X-Requested-With': 'XMLHttpRequest'
+      },
+      body: JSON.stringify({ to, subject, body: bodyText })
+    });
+    const data = await res.json().catch(() => ({}));
+    if (forceSend) {
+      if (res.ok && data.ok) {
+        showToast(data.message || 'Test Gmail sent successfully!', 'success');
+      } else {
+        showToast(data.message || 'Could not send Gmail. Check SMTP env vars.', 'error');
+      }
+    }
+  } catch (err) {
+    if (forceSend) showToast('Gmail request failed: ' + err.message, 'error');
+  }
+}
+
+function sendTestGmailNotification() {
+  const toVal = (document.getElementById('gmail-notify-to-input')?.value || '').trim();
+  if (toVal) {
+    appState.settings.gmailNotifyTo = toVal;
+    saveAllData();
+  }
+  sendAutoGmailAlert(
+    'Mall1 Tandoori — Test Gmail Notification',
+    `Assalam-o-Alaikum!\n\nThis is a live test email from Mall1 Tandoori Executive Command Center.\nTime (PKT): ${new Date().toLocaleString('en-PK', { timeZone: 'Asia/Karachi' })}\n\nYour Gmail notification alerts are active!`,
+    true
+  );
+}
+
+// Hook Gmail auto-alerts into Leave Submit & Approve/Reject
+const _origHandleSaveLeaveRequest = handleSaveLeaveRequest;
+handleSaveLeaveRequest = function (e) {
+  _origHandleSaveLeaveRequest(e);
+  const latest = loState.leaveRequests[0];
+  if (latest) {
+    sendAutoGmailAlert(
+      `Mall1 Tandoori — Leave Request (${latest.status}): ${latest.empName}`,
+      `Employee: ${latest.empName} (${latest.empId})\nSection: ${latest.section}\nType: ${latest.leaveType}\nDates: ${latest.fromDate} to ${latest.toDate} (${latest.days} day(s))\nReason: ${latest.reason}\nStatus: ${latest.status}`
+    );
+  }
+};
+
+const _origHandleEmpSelfLeave = handleEmployeeSelfLeaveSubmit;
+handleEmployeeSelfLeaveSubmit = function (e, empUuid) {
+  _origHandleEmpSelfLeave(e, empUuid);
+  const latest = loState.leaveRequests[0];
+  if (latest) {
+    sendAutoGmailAlert(
+      `Mall1 Tandoori — New Employee Leave Request: ${latest.empName}`,
+      `Employee: ${latest.empName} (${latest.empId})\nSection: ${latest.section}\nType: ${latest.leaveType}\nDates: ${latest.fromDate} to ${latest.toDate} (${latest.days} day(s))\nReason: ${latest.reason}\nStatus: PENDING ADMIN APPROVAL`
+    );
+  }
+};
+
+const _origUpdateLeaveStatus = updateLeaveRequestStatus;
+updateLeaveRequestStatus = function (id, newStatus) {
+  _origUpdateLeaveStatus(id, newStatus);
+  const req = loState.leaveRequests.find(r => r.id === id);
+  if (req) {
+    sendAutoGmailAlert(
+      `Mall1 Tandoori — Leave ${newStatus}: ${req.empName}`,
+      `Employee: ${req.empName} (${req.empId})\nType: ${req.leaveType}\nDates: ${req.fromDate} to ${req.toDate}\nNew Status: ${newStatus}\nDecided By: ${req.decidedBy || 'Admin'}`
+    );
+  }
+};
+
+const _origRefreshViewsForPhase1 = refreshAllViews;
+refreshAllViews = function () {
+  renderBranchControls();
+  renderGmailSettingsUI();
+  _origRefreshViewsForPhase1();
+};
 
 // ============================================================================
 // LIGHT / DARK THEME MODE CONTROLLER

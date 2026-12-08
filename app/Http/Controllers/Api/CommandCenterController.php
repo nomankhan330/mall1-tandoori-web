@@ -17,6 +17,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
@@ -516,6 +517,47 @@ class CommandCenterController extends Controller
             'url' => Storage::url($path),
             'path' => $path,
         ]);
+    }
+
+    public function sendGmailNotification(Request $request): JsonResponse
+    {
+        if (! $request->session()->get('m1t_session')) {
+            return response()->json(['ok' => false, 'message' => 'Unauthenticated'], 401);
+        }
+
+        $data = $request->validate([
+            'to' => 'required|string|max:500',
+            'subject' => 'required|string|max:200',
+            'body' => 'required|string|max:4000',
+        ]);
+
+        $recipients = array_values(array_filter(array_map('trim', explode(',', $data['to'])), fn ($e) => filter_var($e, FILTER_VALIDATE_EMAIL)));
+        if (empty($recipients)) {
+            return response()->json(['ok' => false, 'message' => 'Please enter a valid Gmail address.'], 422);
+        }
+
+        if (config('mail.default') === 'log' || empty(config('mail.mailers.smtp.username'))) {
+            return response()->json([
+                'ok' => false,
+                'message' => 'Gmail SMTP not configured yet. Add MAIL_MAILER=smtp, MAIL_HOST=smtp.gmail.com, MAIL_PORT=587, MAIL_USERNAME, MAIL_PASSWORD (Gmail App Password) in Vercel env vars.',
+            ], 400);
+        }
+
+        try {
+            Mail::raw($data['body'], function ($message) use ($recipients, $data) {
+                $message->to($recipients)->subject($data['subject']);
+            });
+
+            return response()->json([
+                'ok' => true,
+                'message' => 'Gmail notification sent to ' . implode(', ', $recipients),
+            ]);
+        } catch (\Throwable $e) {
+            return response()->json([
+                'ok' => false,
+                'message' => 'Gmail SMTP Error: ' . $e->getMessage(),
+            ], 500);
+        }
     }
 
     public function cronRollover(Request $request): JsonResponse

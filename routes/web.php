@@ -23,6 +23,7 @@ $registerApiRoutes = function () {
     Route::post('/leave-overtime/sync', [CommandCenterController::class, 'syncLeaveOvertime']);
     Route::post('/tasks-calendar/sync', [CommandCenterController::class, 'syncTasksAndCalendar']);
     Route::post('/upload/media', [CommandCenterController::class, 'uploadMedia']);
+    Route::post('/notifications/gmail', [CommandCenterController::class, 'sendGmailNotification']);
     Route::get('/cron/rollover', [CommandCenterController::class, 'cronRollover']);
     Route::get('/setup/migrate', [CommandCenterController::class, 'setupMigrate']);
 };
