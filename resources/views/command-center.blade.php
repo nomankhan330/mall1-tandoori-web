@@ -2084,6 +2084,66 @@ html.light .main-nav-btn.main-nav-active #wa-badge-count {
       </div>
     </div>
 
+    <!-- ================================================================= -->
+    <!-- TAB 10: UPWORK-STYLE PUBLIC STAFF PROFILE FEED & CROSS-BRANCH SEARCH -->
+    <!-- ================================================================= -->
+    <div id="tab-view-stafffeed" class="hidden space-y-5">
+      <!-- Top Search & Discovery Hero Bar -->
+      <div class="glass-card rounded-3xl p-5 border border-sky-500/30 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 class="font-display text-lg sm:text-xl font-extrabold text-white flex items-center gap-2">
+              <i class="fa-solid fa-compass text-sky-400"></i> Public Staff Profile Feed & Cross-Branch Directory
+            </h2>
+            <p class="text-xs text-slate-400 mt-0.5">Search employees across all branches by Designation (e.g., Electrician, Tandoor Master, Guard), Restaurant/Branch, Star Rating & Task Success Score.</p>
+          </div>
+          <span id="sf-result-count" class="px-3 py-1 rounded-full bg-sky-500/15 border border-sky-400/35 text-sky-300 text-xs font-extrabold">0 Profiles</span>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-12 gap-3 text-xs">
+          <div class="md:col-span-6 relative flex items-center">
+            <i class="fa-solid fa-magnifying-glass absolute left-3.5 text-slate-400"></i>
+            <input type="text" id="sf-search-input" oninput="renderStaffFeedTab()"
+              placeholder="Search by designation (e.g. Electrician, Guard, Master), name, or branch..."
+              class="w-full pl-10 pr-3.5 py-2.5 rounded-xl bg-slate-950/90 border border-white/15 focus:border-sky-400 focus:outline-none text-white" />
+          </div>
+          <div class="md:col-span-3">
+            <select id="sf-branch-filter" onchange="renderStaffFeedTab()"
+              class="w-full px-3 py-2.5 rounded-xl bg-slate-950/90 border border-amber-500/30 text-amber-300 font-bold focus:outline-none">
+              <option value="ALL">All Branches</option>
+            </select>
+          </div>
+          <div class="md:col-span-3">
+            <select id="sf-sort-select" onchange="renderStaffFeedTab()"
+              class="w-full px-3 py-2.5 rounded-xl bg-slate-950/90 border border-white/15 text-white font-bold focus:outline-none">
+              <option value="SCORE">Sort: Top Success Score</option>
+              <option value="RATING">Sort: Highest Rating</option>
+              <option value="TASKS">Sort: Most Completed Tasks</option>
+              <option value="NEWEST">Sort: Newest Joined</option>
+            </select>
+          </div>
+        </div>
+
+        <div id="sf-section-chips" class="flex flex-wrap items-center gap-1.5 text-[11px]"></div>
+      </div>
+
+      <!-- Upwork-Style Talent Profile Cards Grid -->
+      <div id="sf-cards-grid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4"></div>
+    </div>
+
+    <!-- UPWORK-STYLE PUBLIC PROFILE PREVIEW MODAL -->
+    <div id="sf-profile-modal" class="fixed inset-0 z-[180] hidden items-center justify-center bg-black/80 backdrop-blur-sm p-4 overflow-y-auto">
+      <div class="glass-card rounded-3xl max-w-xl w-full p-6 border border-sky-500/40 my-6 space-y-4">
+        <div class="flex items-center justify-between border-b border-white/10 pb-3">
+          <h3 class="font-display text-base sm:text-lg font-extrabold text-white flex items-center gap-2">
+            <i class="fa-solid fa-award text-amber-400"></i> Public Employee Profile
+          </h3>
+          <button type="button" onclick="closePublicProfileModal()" class="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 text-white flex items-center justify-center cursor-pointer">&times;</button>
+        </div>
+        <div id="sf-profile-modal-body" class="space-y-4 text-xs"></div>
+      </div>
+    </div>
+
   </div>
 </div>
 
@@ -3501,7 +3561,7 @@ function applySessionPermissions(session) {
     if (roleSwitcherBar) roleSwitcherBar.classList.add('hidden');
     if (kpiStrip) kpiStrip.classList.add('hidden');
     if (mainNavBar) mainNavBar.classList.add('hidden');
-    ['attendance', 'profiles', 'whatsapp', 'reports', 'archive', 'access', 'lifecycle', 'taskmanager', 'leaveovertime'].forEach(t => {
+    ['attendance', 'profiles', 'whatsapp', 'reports', 'archive', 'access', 'lifecycle', 'taskmanager', 'leaveovertime', 'stafffeed'].forEach(t => {
       document.getElementById('tab-view-' + t)?.classList.add('hidden');
     });
     if (empSelfPortal) {
@@ -3580,6 +3640,11 @@ function renderEmployeeSelfPortal() {
 
         <!-- Clickable Live Tracking Icon with WhatsApp & Call Share -->
         <div class="flex flex-wrap items-center gap-2.5">
+          <button type="button" onclick="toggleEmployeeStaffFeedView()"
+            class="px-4 py-3 rounded-2xl bg-sky-600 hover:bg-sky-500 text-white text-xs font-extrabold shadow-lg shadow-sky-600/25 flex items-center gap-2 cursor-pointer transition">
+            <i class="fa-solid fa-compass text-base"></i>
+            <span>Explore Staff Feed (All Branches)</span>
+          </button>
           ${idsEnabled ? `
             <button type="button" onclick="openShareLiveLocationModal('${emp.uuid}')"
               class="px-4 py-3 rounded-2xl wa-gradient text-white text-xs font-extrabold shadow-lg shadow-emerald-600/30 flex items-center gap-2 cursor-pointer transition">
@@ -5229,7 +5294,7 @@ function switchMainTab(tabName) {
     return;
   }
   activeMainTabName = tabName;
-  const tabs = ['attendance', 'profiles', 'whatsapp', 'reports', 'archive', 'access', 'lifecycle', 'taskmanager', 'leaveovertime'];
+  const tabs = ['attendance', 'profiles', 'whatsapp', 'reports', 'archive', 'access', 'lifecycle', 'taskmanager', 'leaveovertime', 'stafffeed'];
   tabs.forEach(t => {
     const view = document.getElementById('tab-view-' + t);
     const nav = document.getElementById('nav-' + t);
@@ -5259,6 +5324,9 @@ function switchMainTab(tabName) {
   }
   if (tabName === 'leaveovertime' && typeof renderLeaveOvertimeTab === 'function') {
     renderLeaveOvertimeTab();
+  }
+  if (tabName === 'stafffeed' && typeof renderStaffFeedTab === 'function') {
+    renderStaffFeedTab();
   }
 }
 
@@ -5290,6 +5358,7 @@ function refreshAllViews() {
   if (activeMainTabName === 'lifecycle') renderLifecycleAnalytics();
   if (activeMainTabName === 'taskmanager' && typeof renderTaskManager === 'function') renderTaskManager();
   if (activeMainTabName === 'leaveovertime' && typeof renderLeaveOvertimeTab === 'function') renderLeaveOvertimeTab();
+  if (activeMainTabName === 'stafffeed' && typeof renderStaffFeedTab === 'function') renderStaffFeedTab();
   updateLiveOutTimers();
   updateLiveLateAndDutyCountdowns();
 }
@@ -6860,6 +6929,16 @@ function injectTaskManagerNavButton() {
     loBtn.className = 'main-nav-btn px-3.5 py-2 rounded-xl text-xs font-bold flex items-center gap-2 cursor-pointer';
     loBtn.innerHTML = `<i class="fa-solid fa-calendar-check text-orange-400"></i> Leave & Overtime`;
     leftGroup.appendChild(loBtn);
+  }
+
+  if (!document.getElementById('nav-stafffeed')) {
+    const sfBtn = document.createElement('button');
+    sfBtn.type = 'button';
+    sfBtn.id = 'nav-stafffeed';
+    sfBtn.onclick = function() { switchMainTab('stafffeed'); };
+    sfBtn.className = 'main-nav-btn px-3.5 py-2 rounded-xl text-xs font-bold flex items-center gap-2 cursor-pointer';
+    sfBtn.innerHTML = `<i class="fa-solid fa-compass text-sky-400"></i> Staff Feed`;
+    leftGroup.appendChild(sfBtn);
   }
 }
 
@@ -9547,6 +9626,269 @@ refreshAllViews = function () {
   renderGmailSettingsUI();
   _origRefreshViewsForPhase1();
 };
+
+// ============================================================================
+// UPWORK-STYLE PUBLIC STAFF PROFILE FEED & CROSS-BRANCH SEARCH ENGINE
+// ============================================================================
+let sfActiveSection = 'ALL';
+
+function setStaffFeedSection(sec) {
+  sfActiveSection = sec || 'ALL';
+  renderStaffFeedTab();
+}
+
+function toggleEmployeeStaffFeedView() {
+  const sfView = document.getElementById('tab-view-stafffeed');
+  const selfPortal = document.getElementById('employee-self-portal');
+  if (!sfView) return;
+  const isOpening = sfView.classList.contains('hidden');
+  sfView.classList.toggle('hidden', !isOpening);
+  if (isOpening) {
+    renderStaffFeedTab();
+    sfView.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  } else if (selfPortal) {
+    selfPortal.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+}
+
+function getEmployeeFeedStats(emp) {
+  const allTasks = (typeof tmState !== 'undefined' && Array.isArray(tmState.tasks)) ? tmState.tasks : [];
+  const empTasks = allTasks.filter(t => t.assignedToUuid === emp.uuid);
+  const completedTasks = empTasks.filter(t => t.status === 'Completed Task');
+  const activeTasks = empTasks.filter(t => ['Pending Task', 'Working Task', 'Completed (Waiting for Approval)', 'Retask'].includes(t.status));
+  const cancelledTasks = empTasks.filter(t => t.status === 'Cancelled');
+  const ratedTasks = completedTasks.filter(t => Number(t.rating) > 0);
+  const avgRating = ratedTasks.length
+    ? (ratedTasks.reduce((s, t) => s + Number(t.rating), 0) / ratedTasks.length)
+    : 0;
+
+  let successScore = Number(emp.metrics?.monthly || 85);
+  if (empTasks.length > 0) {
+    const completionPct = (completedTasks.length / empTasks.length) * 100;
+    const ratingPct = avgRating > 0 ? (avgRating / 5) * 100 : completionPct;
+    const cancelPenalty = cancelledTasks.length * 8;
+    successScore = Math.max(20, Math.min(100, Math.round((completionPct * 0.5) + (ratingPct * 0.5) - cancelPenalty)));
+  }
+
+  return {
+    totalTasks: empTasks.length,
+    completedCount: completedTasks.length,
+    activeCount: activeTasks.length,
+    cancelledCount: cancelledTasks.length,
+    ratedCount: ratedTasks.length,
+    avgRating,
+    successScore,
+    branch: emp.branch || 'Mall-1 Burewala (Main)',
+    joined: emp.registrationDate || '2026-11-19'
+  };
+}
+
+function renderStaffFeedTab() {
+  ensureBranchesInitialized();
+  const branches = appState.settings.branches || ['Mall-1 Burewala (Main)'];
+  const branchSel = document.getElementById('sf-branch-filter');
+  if (branchSel) {
+    const prev = branchSel.value || 'ALL';
+    branchSel.innerHTML = `<option value="ALL">All Branches (${branches.length})</option>` +
+      branches.map(b => `<option value="${escapeLoHtml(b)}">${escapeLoHtml(b)}</option>`).join('');
+    branchSel.value = (prev === 'ALL' || branches.includes(prev)) ? prev : 'ALL';
+  }
+
+  const chipsEl = document.getElementById('sf-section-chips');
+  if (chipsEl) {
+    const secs = ['ALL', ...(appState.sections || ['Operation', 'Kitchen', 'Front', 'Guards', 'Sweepers'])];
+    chipsEl.innerHTML = secs.map(s => {
+      const active = sfActiveSection === s;
+      return `<button type="button" onclick="setStaffFeedSection('${escapeLoHtml(s).replace(/'/g, "\\'")}')"
+        class="px-3 py-1 rounded-full font-bold border transition cursor-pointer ${active ? 'bg-sky-500 text-slate-950 border-sky-400' : 'bg-slate-950/70 text-slate-300 border-white/10 hover:border-sky-400/50'}">
+        ${s === 'ALL' ? 'All Sections' : escapeLoHtml(s)}
+      </button>`;
+    }).join('');
+  }
+
+  const q = (document.getElementById('sf-search-input')?.value || '').trim().toLowerCase();
+  const branchFilter = branchSel?.value || 'ALL';
+  const sortBy = document.getElementById('sf-sort-select')?.value || 'SCORE';
+
+  let list = (appState.employees || []).map(emp => ({ emp, st: getEmployeeFeedStats(emp) }));
+
+  list = list.filter(({ emp, st }) => {
+    if (branchFilter !== 'ALL' && st.branch !== branchFilter) return false;
+    if (sfActiveSection !== 'ALL' && (emp.section || '') !== sfActiveSection) return false;
+    if (q) {
+      const hay = `${emp.name || ''} ${emp.empId || ''} ${emp.role || ''} ${emp.section || ''} ${st.branch} ${emp.notes || ''}`.toLowerCase();
+      if (!hay.includes(q)) return false;
+    }
+    return true;
+  });
+
+  if (sortBy === 'RATING') {
+    list.sort((a, b) => b.st.avgRating - a.st.avgRating || b.st.successScore - a.st.successScore);
+  } else if (sortBy === 'TASKS') {
+    list.sort((a, b) => b.st.completedCount - a.st.completedCount || b.st.successScore - a.st.successScore);
+  } else if (sortBy === 'NEWEST') {
+    list.sort((a, b) => String(b.st.joined).localeCompare(String(a.st.joined)));
+  } else {
+    list.sort((a, b) => b.st.successScore - a.st.successScore || b.st.avgRating - a.st.avgRating);
+  }
+
+  const countBadge = document.getElementById('sf-result-count');
+  if (countBadge) countBadge.textContent = `${list.length} Profile${list.length === 1 ? '' : 's'}`;
+
+  const grid = document.getElementById('sf-cards-grid');
+  if (!grid) return;
+
+  if (!list.length) {
+    grid.innerHTML = `<div class="col-span-full glass-card rounded-3xl p-8 text-center text-sm text-slate-400">No employees match your search across branches. Try searching by designation (e.g., Tandoor, Guard, Supervisor) or branch name.</div>`;
+    return;
+  }
+
+  grid.innerHTML = list.map(({ emp, st }) => {
+    const isTopRated = st.successScore >= 90;
+    const isOnline = emp.status === 'IN';
+    const starsDisplay = st.avgRating > 0
+      ? `<span class="text-amber-400 font-extrabold">★ ${st.avgRating.toFixed(1)}</span> <span class="text-slate-400 text-[10px]">(${st.ratedCount} rated)</span>`
+      : `<span class="text-slate-400 text-[11px]">No task ratings yet</span>`;
+
+    return `
+      <div class="glass-card rounded-3xl p-5 border border-white/10 hover:border-sky-400/45 transition flex flex-col justify-between gap-4">
+        <div class="space-y-3">
+          <div class="flex items-start justify-between gap-3">
+            <div class="flex items-center gap-3 min-w-0">
+              <div class="relative shrink-0">
+                <img src="${escapeLoHtml(emp.photo || 'https://ui-avatars.com/api/?name=' + encodeURIComponent(emp.name))}"
+                  class="w-14 h-14 rounded-2xl object-cover border-2 ${isTopRated ? 'border-amber-400' : 'border-sky-400/50'}" />
+                <span title="${isOnline ? 'On Floor / Active' : 'Offline'}"
+                  class="absolute -bottom-1 -right-1 w-3.5 h-3.5 rounded-full border-2 border-slate-950 ${isOnline ? 'bg-emerald-400' : 'bg-slate-500'}"></span>
+              </div>
+              <div class="min-w-0">
+                <h3 class="font-display font-extrabold text-white text-sm truncate">${escapeLoHtml(emp.name)}</h3>
+                <p class="text-xs font-bold text-sky-300 truncate">${escapeLoHtml(emp.role || 'Staff Member')}</p>
+                <p class="text-[11px] text-amber-300 font-semibold truncate"><i class="fa-solid fa-store mr-1"></i>${escapeLoHtml(st.branch)}</p>
+              </div>
+            </div>
+            ${isTopRated
+              ? `<span class="shrink-0 px-2 py-0.5 rounded-full bg-amber-500/20 border border-amber-400/40 text-amber-300 text-[10px] font-extrabold"><i class="fa-solid fa-crown mr-1"></i>Top Rated</span>`
+              : `<span class="shrink-0 px-2 py-0.5 rounded-full bg-sky-500/15 border border-sky-400/30 text-sky-300 text-[10px] font-bold">${escapeLoHtml(emp.section || 'Staff')}</span>`
+            }
+          </div>
+
+          <!-- Success Score Bar (Upwork Style) -->
+          <div class="p-3 rounded-2xl bg-slate-950/75 border border-white/10 space-y-1.5">
+            <div class="flex items-center justify-between text-xs">
+              <span class="font-bold text-emerald-300"><i class="fa-solid fa-shield-check mr-1"></i>${st.successScore}% Task Success</span>
+              <div>${starsDisplay}</div>
+            </div>
+            <div class="w-full h-2 rounded-full bg-slate-800 overflow-hidden">
+              <div class="h-full rounded-full ${st.successScore >= 85 ? 'bg-emerald-500' : st.successScore >= 65 ? 'bg-amber-400' : 'bg-rose-500'}" style="width:${st.successScore}%"></div>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-3 gap-2 text-center text-[11px]">
+            <div class="p-2 rounded-xl bg-emerald-500/10 border border-emerald-500/20">
+              <div class="text-[10px] text-slate-400">Completed</div>
+              <div class="font-extrabold text-emerald-300">${st.completedCount}</div>
+            </div>
+            <div class="p-2 rounded-xl bg-sky-500/10 border border-sky-500/20">
+              <div class="text-[10px] text-slate-400">Active</div>
+              <div class="font-extrabold text-sky-300">${st.activeCount}</div>
+            </div>
+            <div class="p-2 rounded-xl bg-purple-500/10 border border-purple-500/20">
+              <div class="text-[10px] text-slate-400">Joined</div>
+              <div class="font-extrabold text-purple-300 text-[10px]">${escapeLoHtml(st.joined)}</div>
+            </div>
+          </div>
+
+          <p class="text-[11px] text-slate-400 line-clamp-2">${escapeLoHtml(emp.notes || 'Experienced restaurant team member at ' + st.branch + '.')}</p>
+        </div>
+
+        <div class="flex items-center justify-between pt-3 border-t border-white/10 text-xs">
+          <span class="text-[10px] text-slate-400 font-bold">${escapeLoHtml(emp.empId || '')} • ${escapeLoHtml(emp.section || 'Staff')}</span>
+          <button type="button" onclick="openPublicProfileModal('${emp.uuid}')"
+            class="px-3 py-1.5 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-[11px] font-extrabold cursor-pointer transition">
+            View Full Profile
+          </button>
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+function openPublicProfileModal(empUuid) {
+  const emp = (appState.employees || []).find(e => e.uuid === empUuid);
+  if (!emp) return;
+  const st = getEmployeeFeedStats(emp);
+  const allTasks = (typeof tmState !== 'undefined' && Array.isArray(tmState.tasks)) ? tmState.tasks : [];
+  const empTasks = allTasks.filter(t => t.assignedToUuid === emp.uuid).slice(0, 8);
+
+  const body = document.getElementById('sf-profile-modal-body');
+  if (body) {
+    body.innerHTML = `
+      <div class="flex items-center gap-4 p-4 rounded-2xl bg-slate-950/80 border border-white/10">
+        <img src="${escapeLoHtml(emp.photo || 'https://ui-avatars.com/api/?name=' + encodeURIComponent(emp.name))}"
+          class="w-16 h-16 rounded-2xl object-cover border-2 border-amber-400" />
+        <div class="space-y-0.5">
+          <h4 class="font-display text-base font-extrabold text-white">${escapeLoHtml(emp.name)} <span class="text-xs text-amber-300">(${escapeLoHtml(emp.empId || '')})</span></h4>
+          <p class="text-sky-300 font-bold">${escapeLoHtml(emp.role || 'Staff Member')} • ${escapeLoHtml(emp.section || 'Staff')}</p>
+          <p class="text-[11px] text-amber-300 font-semibold"><i class="fa-solid fa-store mr-1"></i>${escapeLoHtml(st.branch)} • Joined: ${escapeLoHtml(st.joined)}</p>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-center">
+        <div class="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/25">
+          <div class="text-[10px] text-slate-400">Success Score</div>
+          <div class="font-display text-lg font-extrabold text-emerald-300">${st.successScore}%</div>
+        </div>
+        <div class="p-3 rounded-xl bg-amber-500/10 border border-amber-500/25">
+          <div class="text-[10px] text-slate-400">Avg Rating</div>
+          <div class="font-display text-lg font-extrabold text-amber-300">${st.avgRating > 0 ? st.avgRating.toFixed(1) + '★' : 'N/A'}</div>
+        </div>
+        <div class="p-3 rounded-xl bg-sky-500/10 border border-sky-500/25">
+          <div class="text-[10px] text-slate-400">Completed</div>
+          <div class="font-display text-lg font-extrabold text-sky-300">${st.completedCount}</div>
+        </div>
+        <div class="p-3 rounded-xl bg-rose-500/10 border border-rose-500/25">
+          <div class="text-[10px] text-slate-400">Cancelled</div>
+          <div class="font-display text-lg font-extrabold text-rose-300">${st.cancelledCount}</div>
+        </div>
+      </div>
+
+      <div class="p-3.5 rounded-2xl bg-slate-950/70 border border-white/10 space-y-1">
+        <p class="text-[11px] font-bold uppercase text-slate-400">Bio & Work Summary</p>
+        <p class="text-slate-200">${escapeLoHtml(emp.notes || 'Dedicated staff member at ' + st.branch + '.')}</p>
+      </div>
+
+      <div class="space-y-2">
+        <p class="text-[11px] font-bold uppercase text-slate-400">Recent Task Manager History</p>
+        <div class="space-y-1.5 max-h-52 overflow-y-auto">
+          ${empTasks.length ? empTasks.map(t => `
+            <div class="p-2.5 rounded-xl bg-slate-900/90 border border-white/10 flex items-center justify-between gap-2">
+              <div class="min-w-0">
+                <p class="font-bold text-white truncate">${escapeLoHtml(t.details)}</p>
+                <p class="text-[10px] text-slate-400">By: ${escapeLoHtml(t.assignedByRole || 'Admin')} • Status: ${escapeLoHtml(t.status)}</p>
+              </div>
+              <div class="shrink-0 text-amber-400 font-bold text-xs">${Number(t.rating) > 0 ? '★'.repeat(Number(t.rating)) : '-'}</div>
+            </div>
+          `).join('') : '<p class="text-slate-400">No tasks recorded yet.</p>'}
+        </div>
+      </div>
+    `;
+  }
+
+  const modal = document.getElementById('sf-profile-modal');
+  if (modal) {
+    modal.classList.remove('hidden');
+    modal.classList.add('flex');
+  }
+}
+
+function closePublicProfileModal() {
+  const modal = document.getElementById('sf-profile-modal');
+  if (modal) {
+    modal.classList.add('hidden');
+    modal.classList.remove('flex');
+  }
+}
 
 // ============================================================================
 // LIGHT / DARK THEME MODE CONTROLLER
