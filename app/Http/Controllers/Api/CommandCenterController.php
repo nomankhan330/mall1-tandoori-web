@@ -529,6 +529,7 @@ class CommandCenterController extends Controller
             'to' => 'required|string|max:500',
             'subject' => 'required|string|max:200',
             'body' => 'required|string|max:4000',
+            'meta' => 'nullable|array',
         ]);
 
         $recipients = array_values(array_filter(array_map('trim', explode(',', $data['to'])), fn ($e) => filter_var($e, FILTER_VALIDATE_EMAIL)));
@@ -544,9 +545,20 @@ class CommandCenterController extends Controller
         }
 
         try {
-            Mail::raw($data['body'], function ($message) use ($recipients, $data) {
-                $message->to($recipients)->subject($data['subject']);
-            });
+            $meta = is_array($data['meta'] ?? null) ? $data['meta'] : [];
+            $viewData = [
+                'subjectLine' => $data['subject'],
+                'plainBody' => $data['body'],
+                'meta' => $meta,
+            ];
+
+            Mail::send(
+                ['html' => 'emails.executive-notification'],
+                $viewData,
+                function ($message) use ($recipients, $data) {
+                    $message->to($recipients)->subject($data['subject']);
+                }
+            );
 
             return response()->json([
                 'ok' => true,

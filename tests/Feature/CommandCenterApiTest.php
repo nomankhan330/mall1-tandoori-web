@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use Database\Seeders\Mall1TandooriSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Mail;
 use Tests\TestCase;
 
 class CommandCenterApiTest extends TestCase
@@ -80,5 +81,56 @@ class CommandCenterApiTest extends TestCase
             'username' => 'M1T-101',
             'password' => '123',
         ])->assertOk()->assertJsonPath('session.permission', 'EMPLOYEE_SELF');
+    }
+
+    public function test_executive_html_email_template_and_gmail_endpoint(): void
+    {
+        $this->seed(Mall1TandooriSeeder::class);
+
+        $html = view('emails.executive-notification', [
+            'subjectLine' => 'Mall1 Tandoori — Leave APPROVED: Muhammad Irfan',
+            'plainBody' => 'Medical rest approved.',
+            'meta' => [
+                'category' => 'Leave Decision',
+                'status' => 'APPROVED',
+                'tone' => 'emerald',
+                'headline' => 'Leave Request Approved — Muhammad Irfan',
+                'subtitle' => 'Updated automatically in Live Attendance.',
+                'details' => [
+                    ['label' => 'Employee', 'value' => 'Muhammad Irfan (M1T-102)'],
+                    ['label' => 'Leave Type', 'value' => 'Sick Leave'],
+                ],
+                'note' => 'Medical rest',
+            ],
+        ])->render();
+
+        $this->assertStringContainsString('MALL1 TANDOORI', $html);
+        $this->assertStringContainsString('Executive Command Portal', $html);
+        $this->assertStringContainsString('Muhammad Irfan (M1T-102)', $html);
+        $this->assertStringContainsString('APPROVED', $html);
+
+        // Authenticate and verify Gmail endpoint with mocked smtp mailer
+        $this->postJson('/api/auth/login-admin', [
+            'username' => 'admin',
+            'password' => '123',
+        ])->assertOk();
+
+        config([
+            'mail.default' => 'smtp',
+            'mail.mailers.smtp.username' => 'test@gmail.com',
+        ]);
+        Mail::fake();
+
+        $this->postJson('/api/notifications/gmail', [
+            'to' => 'owner@gmail.com',
+            'subject' => 'Test Branded Email',
+            'body' => 'Fallback text',
+            'meta' => [
+                'category' => 'System Test',
+                'status' => 'CONNECTED',
+                'tone' => 'emerald',
+                'headline' => 'Gmail Active',
+            ],
+        ])->assertOk()->assertJsonPath('ok', true);
     }
 }

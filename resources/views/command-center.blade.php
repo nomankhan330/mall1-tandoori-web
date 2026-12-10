@@ -9536,7 +9536,7 @@ function handleSaveGmailSettings(e) {
   showToast('Gmail notification settings saved!', 'success');
 }
 
-async function sendAutoGmailAlert(subject, bodyText, forceSend = false) {
+async function sendAutoGmailAlert(subject, bodyText, forceSend = false, meta = null) {
   const enabled = !!appState.settings?.gmailNotifyEnabled;
   const to = (appState.settings?.gmailNotifyTo || '').trim();
   if (!forceSend && (!enabled || !to)) return;
@@ -9555,7 +9555,16 @@ async function sendAutoGmailAlert(subject, bodyText, forceSend = false) {
         'X-CSRF-TOKEN': csrf,
         'X-Requested-With': 'XMLHttpRequest'
       },
-      body: JSON.stringify({ to, subject, body: bodyText })
+      body: JSON.stringify({
+        to,
+        subject,
+        body: bodyText,
+        meta: meta || {
+          category: 'Executive Alert',
+          headline: subject,
+          actionUrl: window.location.origin
+        }
+      })
     });
     const data = await res.json().catch(() => ({}));
     if (forceSend) {
@@ -9570,28 +9579,75 @@ async function sendAutoGmailAlert(subject, bodyText, forceSend = false) {
   }
 }
 
+function getGmailEmployeeBranch(empUuid) {
+  const emp = (appState.employees || []).find(e => e.uuid === empUuid);
+  return emp?.branch || 'Mall-1 Burewala (Main)';
+}
+
 function sendTestGmailNotification() {
   const toVal = (document.getElementById('gmail-notify-to-input')?.value || '').trim();
   if (toVal) {
     appState.settings.gmailNotifyTo = toVal;
     saveAllData();
   }
+  const nowPkt = new Date().toLocaleString('en-PK', { timeZone: 'Asia/Karachi' });
+  const activeCount = (appState.employees || []).length;
+  const branchCount = (appState.settings?.branches || ['Mall-1 Burewala (Main)']).length;
   sendAutoGmailAlert(
-    'Mall1 Tandoori — Test Gmail Notification',
-    `Assalam-o-Alaikum!\n\nThis is a live test email from Mall1 Tandoori Executive Command Center.\nTime (PKT): ${new Date().toLocaleString('en-PK', { timeZone: 'Asia/Karachi' })}\n\nYour Gmail notification alerts are active!`,
-    true
+    'Mall1 Tandoori — System Email Alerts Active',
+    `Assalam-o-Alaikum! Your Mall1 Tandoori Executive Command Center Gmail alerts are verified and live (${nowPkt} PKT).`,
+    true,
+    {
+      category: 'System Test',
+      status: 'CONNECTED',
+      tone: 'emerald',
+      headline: 'Gmail Notification System Verified & Active',
+      subtitle: 'Your portal is connected to Gmail SMTP and ready to deliver real-time staff alerts.',
+      details: [
+        { label: 'Portal Name', value: 'Mall1 Tandoori Executive Command Center' },
+        { label: 'Active Staff Roster', value: `${activeCount} Employee(s)` },
+        { label: 'Configured Branches', value: `${branchCount} Branch(es)` },
+        { label: 'Auto Alerts', value: appState.settings?.gmailNotifyEnabled ? 'Enabled (Live)' : 'Ready (Turn ON checkbox to auto-send)' }
+      ],
+      note: 'Whenever a staff member applies for leave, or Admin approves/rejects a Leave or Overtime entry, a formatted summary email will be dispatched automatically.',
+      actionUrl: window.location.origin,
+      actionLabel: 'Open Executive Portal'
+    }
   );
 }
 
-// Hook Gmail auto-alerts into Leave Submit & Approve/Reject
+// Hook Gmail auto-alerts into Leave & Overtime Submit + Approve/Reject
 const _origHandleSaveLeaveRequest = handleSaveLeaveRequest;
 handleSaveLeaveRequest = function (e) {
   _origHandleSaveLeaveRequest(e);
   const latest = loState.leaveRequests[0];
   if (latest) {
+    const isApproved = latest.status === 'APPROVED';
     sendAutoGmailAlert(
-      `Mall1 Tandoori — Leave Request (${latest.status}): ${latest.empName}`,
-      `Employee: ${latest.empName} (${latest.empId})\nSection: ${latest.section}\nType: ${latest.leaveType}\nDates: ${latest.fromDate} to ${latest.toDate} (${latest.days} day(s))\nReason: ${latest.reason}\nStatus: ${latest.status}`
+      `Mall1 Tandoori — Leave ${latest.status}: ${latest.empName}`,
+      `Employee: ${latest.empName} (${latest.empId})\nType: ${latest.leaveType}\nDates: ${latest.fromDate} to ${latest.toDate} (${latest.days} day(s))\nReason: ${latest.reason}\nStatus: ${latest.status}`,
+      false,
+      {
+        category: 'Leave Desk',
+        status: latest.status,
+        tone: isApproved ? 'emerald' : 'amber',
+        headline: isApproved
+          ? `Leave Approved for ${latest.empName}`
+          : `New Leave Request — ${latest.empName}`,
+        subtitle: isApproved
+          ? 'Leave entry was approved immediately and synced with Live Attendance.'
+          : 'A new leave request has been logged and is awaiting review.',
+        details: [
+          { label: 'Employee', value: `${latest.empName} (${latest.empId || '-'})` },
+          { label: 'Branch & Section', value: `${getGmailEmployeeBranch(latest.empUuid)} • ${latest.section}` },
+          { label: 'Leave Type', value: latest.leaveType },
+          { label: 'Duration & Dates', value: `${latest.fromDate} to ${latest.toDate} (${latest.days} day${latest.days === 1 ? '' : 's'})` },
+          { label: 'Logged By', value: latest.createdBy || 'Admin' }
+        ],
+        note: latest.reason,
+        actionUrl: window.location.origin,
+        actionLabel: 'Review in Leave & Overtime'
+      }
     );
   }
 };
@@ -9602,8 +9658,26 @@ handleEmployeeSelfLeaveSubmit = function (e, empUuid) {
   const latest = loState.leaveRequests[0];
   if (latest) {
     sendAutoGmailAlert(
-      `Mall1 Tandoori — New Employee Leave Request: ${latest.empName}`,
-      `Employee: ${latest.empName} (${latest.empId})\nSection: ${latest.section}\nType: ${latest.leaveType}\nDates: ${latest.fromDate} to ${latest.toDate} (${latest.days} day(s))\nReason: ${latest.reason}\nStatus: PENDING ADMIN APPROVAL`
+      `Mall1 Tandoori — Action Required: Leave Request from ${latest.empName}`,
+      `Employee: ${latest.empName} (${latest.empId})\nType: ${latest.leaveType}\nDates: ${latest.fromDate} to ${latest.toDate} (${latest.days} day(s))\nReason: ${latest.reason}\nStatus: PENDING ADMIN APPROVAL`,
+      false,
+      {
+        category: 'Employee Self-Request',
+        status: 'PENDING APPROVAL',
+        tone: 'amber',
+        headline: `${latest.empName} Requested Leave`,
+        subtitle: 'Submitted directly from the Employee Self-Portal. Please Approve or Reject.',
+        details: [
+          { label: 'Employee', value: `${latest.empName} (${latest.empId || '-'})` },
+          { label: 'Branch & Section', value: `${getGmailEmployeeBranch(latest.empUuid)} • ${latest.section}` },
+          { label: 'Leave Type', value: latest.leaveType },
+          { label: 'Requested Dates', value: `${latest.fromDate} to ${latest.toDate} (${latest.days} day${latest.days === 1 ? '' : 's'})` },
+          { label: 'Submission Source', value: 'Employee Mobile / Web Portal' }
+        ],
+        note: latest.reason,
+        actionUrl: window.location.origin,
+        actionLabel: 'Approve / Reject Request'
+      }
     );
   }
 };
@@ -9613,9 +9687,96 @@ updateLeaveRequestStatus = function (id, newStatus) {
   _origUpdateLeaveStatus(id, newStatus);
   const req = loState.leaveRequests.find(r => r.id === id);
   if (req) {
+    const isApproved = newStatus === 'APPROVED';
     sendAutoGmailAlert(
       `Mall1 Tandoori — Leave ${newStatus}: ${req.empName}`,
-      `Employee: ${req.empName} (${req.empId})\nType: ${req.leaveType}\nDates: ${req.fromDate} to ${req.toDate}\nNew Status: ${newStatus}\nDecided By: ${req.decidedBy || 'Admin'}`
+      `Employee: ${req.empName} (${req.empId})\nType: ${req.leaveType}\nDates: ${req.fromDate} to ${req.toDate}\nNew Status: ${newStatus}\nDecided By: ${req.decidedBy || 'Admin'}`,
+      false,
+      {
+        category: 'Leave Decision',
+        status: newStatus,
+        tone: isApproved ? 'emerald' : 'rose',
+        headline: `Leave Request ${isApproved ? 'Approved' : 'Rejected'} — ${req.empName}`,
+        subtitle: isApproved
+          ? 'The employee leave record and monthly quota have been updated automatically.'
+          : 'This leave request was declined by management.',
+        details: [
+          { label: 'Employee', value: `${req.empName} (${req.empId || '-'})` },
+          { label: 'Branch & Section', value: `${getGmailEmployeeBranch(req.empUuid)} • ${req.section}` },
+          { label: 'Leave Type', value: req.leaveType },
+          { label: 'Dates & Days', value: `${req.fromDate} to ${req.toDate} (${req.days} day${req.days === 1 ? '' : 's'})` },
+          { label: 'Decided By', value: req.decidedBy || 'Admin' }
+        ],
+        note: req.reason,
+        actionUrl: window.location.origin,
+        actionLabel: 'View Leave Records'
+      }
+    );
+  }
+};
+
+const _origHandleSaveOvertimeEntry = handleSaveOvertimeEntry;
+handleSaveOvertimeEntry = function (e) {
+  _origHandleSaveOvertimeEntry(e);
+  const latest = loState.overtimeLogs[0];
+  if (latest) {
+    const isApproved = latest.status === 'APPROVED';
+    sendAutoGmailAlert(
+      `Mall1 Tandoori — Overtime ${latest.status}: ${latest.empName} (${latest.hours}h)`,
+      `Employee: ${latest.empName} (${latest.empId})\nDate: ${latest.date}\nHours: ${latest.hours} hrs (${latest.rateType})\nReason: ${latest.reason}\nStatus: ${latest.status}`,
+      false,
+      {
+        category: 'Overtime Tracker',
+        status: latest.status,
+        tone: isApproved ? 'emerald' : 'sky',
+        headline: `Overtime Logged: ${latest.hours} hr(s) — ${latest.empName}`,
+        subtitle: isApproved
+          ? 'Extra shift hours approved immediately and added to staff overtime totals.'
+          : 'Overtime entry recorded and pending Admin verification.',
+        details: [
+          { label: 'Employee', value: `${latest.empName} (${latest.empId || '-'})` },
+          { label: 'Branch & Section', value: `${getGmailEmployeeBranch(latest.empUuid)} • ${latest.section}` },
+          { label: 'Overtime Date', value: latest.date },
+          { label: 'Duration & Rate', value: `${latest.hours} hrs • ${latest.rateType}` },
+          { label: 'Logged By', value: latest.createdBy || 'Admin' }
+        ],
+        note: latest.reason,
+        actionUrl: window.location.origin,
+        actionLabel: 'Review Overtime Logs'
+      }
+    );
+  }
+};
+
+const _origUpdateOvertimeStatus = updateOvertimeStatus;
+updateOvertimeStatus = function (id, newStatus) {
+  _origUpdateOvertimeStatus(id, newStatus);
+  const log = loState.overtimeLogs.find(o => o.id === id);
+  if (log) {
+    const isApproved = newStatus === 'APPROVED';
+    sendAutoGmailAlert(
+      `Mall1 Tandoori — Overtime ${newStatus}: ${log.empName} (${log.hours}h)`,
+      `Employee: ${log.empName} (${log.empId})\nDate: ${log.date}\nHours: ${log.hours} hrs (${log.rateType})\nNew Status: ${newStatus}\nDecided By: ${log.decidedBy || 'Admin'}`,
+      false,
+      {
+        category: 'Overtime Decision',
+        status: newStatus,
+        tone: isApproved ? 'emerald' : 'rose',
+        headline: `Overtime ${isApproved ? 'Approved' : 'Rejected'} — ${log.empName}`,
+        subtitle: isApproved
+          ? `${log.hours} overtime hour(s) have been confirmed for ${log.empName}.`
+          : `Overtime claim of ${log.hours} hour(s) was declined by management.`,
+        details: [
+          { label: 'Employee', value: `${log.empName} (${log.empId || '-'})` },
+          { label: 'Branch & Section', value: `${getGmailEmployeeBranch(log.empUuid)} • ${log.section}` },
+          { label: 'Overtime Date', value: log.date },
+          { label: 'Duration & Rate', value: `${log.hours} hrs • ${log.rateType}` },
+          { label: 'Decided By', value: log.decidedBy || 'Admin' }
+        ],
+        note: log.reason,
+        actionUrl: window.location.origin,
+        actionLabel: 'View Overtime Summary'
+      }
     );
   }
 };
