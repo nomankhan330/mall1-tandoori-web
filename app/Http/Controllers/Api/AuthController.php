@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Models\AppSetting;
 use App\Models\Employee;
 use App\Models\PortalUser;
 use Illuminate\Http\JsonResponse;
@@ -49,6 +50,7 @@ class AuthController extends Controller
             'username' => $admin->username,
             'role' => 'Master Owner / Admin',
             'section' => 'ALL',
+            'branch' => 'ALL',
             'permission' => 'FULL',
             'isAdmin' => true,
             'employeeUuid' => null,
@@ -81,6 +83,7 @@ class AuthController extends Controller
             'username' => $admin->username,
             'role' => 'Master Owner / Admin',
             'section' => 'ALL',
+            'branch' => 'ALL',
             'permission' => 'FULL',
             'isAdmin' => true,
             'employeeUuid' => null,
@@ -115,11 +118,16 @@ class AuthController extends Controller
                       ->orWhereRaw('LOWER(name) = ?', [strtolower($portalUser->full_name)]);
                 })->first();
 
+            $branchSetting = AppSetting::where('key', 'portal_user_branches')->first();
+            $branchMap = is_array($branchSetting?->value) ? $branchSetting->value : [];
+            $userBranch = $branchMap[$portalUser->uid] ?? 'ALL';
+
             $session = [
                 'name' => $portalUser->full_name,
                 'username' => $portalUser->username,
                 'role' => $designation ?: $portalUser->designation,
                 'section' => $section !== 'ALL' ? $section : ($portalUser->section ?: 'ALL'),
+                'branch' => $userBranch ?: 'ALL',
                 'permission' => $portalUser->permission ?: 'LIMITED',
                 'isAdmin' => $portalUser->is_admin || $portalUser->designation === 'Admin',
                 'employeeUuid' => $linkedEmp?->uuid,
@@ -139,11 +147,13 @@ class AuthController extends Controller
             })->first();
 
         if ($emp && $this->verifyPassword($password, $emp->login_password)) {
+            $empPayload = is_array($emp->payload) ? $emp->payload : [];
             $session = [
                 'name' => $emp->name,
                 'username' => $emp->emp_id,
                 'role' => 'Employee',
                 'section' => $emp->section ?: 'Staff',
+                'branch' => $empPayload['branch'] ?? 'Mall-1 Burewala (Main)',
                 'permission' => 'EMPLOYEE_SELF',
                 'isAdmin' => false,
                 'employeeUuid' => $emp->uuid,

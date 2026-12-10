@@ -1467,11 +1467,18 @@ html.light .main-nav-btn.main-nav-active #wa-badge-count {
               </div>
             </div>
 
-            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
               <div>
                 <label class="block text-[11px] text-slate-300 mb-1">Designation</label>
                 <select id="pu-designation"
                   class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-white/10 text-xs text-white focus:outline-none focus:border-amber-400">
+                </select>
+              </div>
+              <div>
+                <label class="block text-[11px] text-slate-300 mb-1">Branch Assignment</label>
+                <select id="pu-branch"
+                  class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-amber-500/30 text-xs font-bold text-amber-300 focus:outline-none focus:border-amber-400">
+                  <option value="ALL">All Branches</option>
                 </select>
               </div>
               <div>
@@ -3594,6 +3601,11 @@ function applySessionPermissions(session) {
   if (attFilter && session.section && session.section !== 'ALL') {
     attFilter.value = session.section;
   }
+
+  // Enforce Branch Lock for Portal Users assigned to a specific branch
+  if (typeof renderBranchControls === 'function') {
+    renderBranchControls();
+  }
 }
 
 // =========================================================================
@@ -4672,17 +4684,22 @@ function handleSavePortalUser(e) {
   const username = document.getElementById('pu-username').value.trim();
   const password = document.getElementById('pu-password').value.trim();
   const designation = document.getElementById('pu-designation').value;
+  const branch = document.getElementById('pu-branch')?.value || 'ALL';
   const section = document.getElementById('pu-section').value;
   const permission = document.getElementById('pu-permission').value;
   const canDeleteProfiles = document.getElementById('pu-can-delete')?.checked || permission === 'FULL';
 
-  if (!fullName || !username || !password) return;
+  if (!fullName || !username) return;
+  if (!editId && !password) {
+    showToast('Please enter a password for the new user.', 'error');
+    return;
+  }
 
   if (editId) {
     const idx = appState.portalUsers.findIndex(u => String(u.id) === String(editId));
     if (idx !== -1) {
-      appState.portalUsers[idx] = { id: editId, fullName, username, password, designation, section, permission, canDeleteProfiles };
-      showToast(`Updated login credentials & access for ${fullName}`, 'success');
+      appState.portalUsers[idx] = { id: editId, fullName, username, password, designation, branch, section, permission, canDeleteProfiles };
+      showToast(`Updated login credentials & access for ${fullName} (${branch})`, 'success');
     } else {
       showToast('User entry not found for update.', 'error');
       return;
@@ -4694,11 +4711,12 @@ function handleSavePortalUser(e) {
       username,
       password,
       designation,
+      branch,
       section,
       permission,
       canDeleteProfiles
     });
-    showToast(`Granted ${permission} access to ${fullName} (${designation})`, 'success');
+    showToast(`Granted ${permission} access to ${fullName} (${branch})`, 'success');
   }
 
   saveAllData();
@@ -4722,7 +4740,23 @@ function editPortalUser(id) {
   document.getElementById('portal-user-edit-id').value = user.id;
   document.getElementById('pu-fullname').value = user.fullName || '';
   document.getElementById('pu-username').value = user.username || '';
-  document.getElementById('pu-password').value = user.password || '';
+  const pwInput = document.getElementById('pu-password');
+  if (pwInput) {
+    pwInput.value = user.password || '';
+    pwInput.required = false;
+    pwInput.placeholder = user.password ? 'Set password' : 'Leave blank to keep existing';
+  }
+
+  const branchSel = document.getElementById('pu-branch');
+  if (branchSel) {
+    if (user.branch && ![...branchSel.options].some(o => o.value === user.branch)) {
+      const opt = document.createElement('option');
+      opt.value = user.branch;
+      opt.textContent = user.branch;
+      branchSel.appendChild(opt);
+    }
+    branchSel.value = user.branch || 'ALL';
+  }
 
   const desigSel = document.getElementById('pu-designation');
   if (user.designation && ![...desigSel.options].some(o => o.value === user.designation)) {
@@ -4753,7 +4787,14 @@ function resetPortalUserForm() {
   document.getElementById('portal-user-edit-id').value = '';
   document.getElementById('pu-fullname').value = '';
   document.getElementById('pu-username').value = '';
-  document.getElementById('pu-password').value = '';
+  const pwInput = document.getElementById('pu-password');
+  if (pwInput) {
+    pwInput.value = '';
+    pwInput.required = true;
+    pwInput.placeholder = 'Set password';
+  }
+  const branchSel = document.getElementById('pu-branch');
+  if (branchSel) branchSel.value = 'ALL';
   document.getElementById('pu-permission').value = 'FULL';
   if (document.getElementById('pu-can-delete')) document.getElementById('pu-can-delete').checked = false;
   document.getElementById('portal-user-form-title').textContent = '+ Grant New User Access / Edit Login Credentials';
@@ -4879,9 +4920,9 @@ function renderAccessControlTab() {
           </td>
           <td class="p-3">
             <div class="font-semibold text-slate-200">${u.designation}</div>
-            <div class="text-[10px] text-slate-400">Section: ${u.section || 'ALL'}</div>
+            <div class="text-[10px] text-slate-400">Section: ${u.section || 'ALL'} • <span class="text-amber-300 font-bold">Branch: ${u.branch || 'ALL'}</span></div>
           </td>
-          <td class="p-3 font-mono text-slate-300">${canManage ? u.password : '••••••'}</td>
+          <td class="p-3 font-mono text-slate-300">${canManage ? (u.password || '••••••') : '••••••'}</td>
           <td class="p-3">
             <span class="px-2 py-0.5 rounded-full border text-[10px] font-bold ${badgeClass}">${permLabel}</span>
           </td>
@@ -4945,11 +4986,12 @@ function renderAccessControlTab() {
 
   const container = document.getElementById('per-employee-access-list');
   if (container) {
-    container.innerHTML = appState.employees.map(emp => `
+    const branchEmps = typeof getBranchScopedEmployees === 'function' ? getBranchScopedEmployees() : appState.employees;
+    container.innerHTML = branchEmps.length ? branchEmps.map(emp => `
       <div class="p-2.5 rounded-xl bg-slate-900/90 border border-white/10 flex items-center justify-between gap-2 text-xs">
         <div>
           <p class="font-bold text-white">${emp.name}</p>
-          <p class="text-[10px] text-slate-400">${emp.empId} • Pass: <span class="text-amber-300 font-mono">${emp.loginPassword || '123'}</span></p>
+          <p class="text-[10px] text-slate-400">${emp.empId} • ${emp.branch || 'Mall-1 Burewala (Main)'} • Pass: <span class="text-amber-300 font-mono">${emp.loginPassword || '123'}</span></p>
         </div>
         <select onchange="setPerEmployeeAccessMode('${emp.uuid}', this.value)"
           class="px-2.5 py-1 rounded-lg bg-slate-950 border border-sky-500/35 text-[11px] font-bold text-sky-300">
@@ -4958,7 +5000,7 @@ function renderAccessControlTab() {
           <option value="OWN_PROFILE_ONLY" ${emp.accessViewMode === 'OWN_PROFILE_ONLY' ? 'selected' : ''}>Own Profile Only</option>
         </select>
       </div>
-    `).join('');
+    `).join('') : '<p class="text-xs text-slate-400">No employees in selected branch.</p>';
   }
 }
 
@@ -4990,6 +5032,9 @@ function openEnrollModal(editUuid = null) {
   recycledSelect.innerHTML = '<option value="">-- Recycled IDs (' + appState.recycledIds.length + ') --</option>' +
     appState.recycledIds.map(id => `<option value="${id}">Reuse ${id}</option>`).join('');
 
+  const activeBranch = typeof getEffectiveActiveBranch === 'function' ? getEffectiveActiveBranch() : 'ALL';
+  const brSel = document.getElementById('emp-branch-input');
+
   if (editUuid) {
     const emp = appState.employees.find(e => e.uuid === editUuid);
     if (!emp) return;
@@ -4997,7 +5042,6 @@ function openEnrollModal(editUuid = null) {
     document.getElementById('emp-edit-uuid').value = emp.uuid;
     document.getElementById('emp-id-input').value = emp.empId;
     document.getElementById('emp-name-input').value = emp.name;
-    const brSel = document.getElementById('emp-branch-input');
     if (brSel) brSel.value = emp.branch || (appState.settings.branches && appState.settings.branches[0]) || 'Mall-1 Burewala (Main)';
     document.getElementById('emp-section-input').value = emp.section;
     document.getElementById('emp-role-input').value = emp.role || '';
@@ -5015,6 +5059,11 @@ function openEnrollModal(editUuid = null) {
     document.getElementById('emp-edit-uuid').value = '';
     document.getElementById('emp-id-input').value = generateNextEmployeeId();
     document.getElementById('emp-name-input').value = '';
+    if (brSel) {
+      brSel.value = (activeBranch && activeBranch !== 'ALL')
+        ? activeBranch
+        : ((appState.settings.branches && appState.settings.branches[0]) || 'Mall-1 Burewala (Main)');
+    }
     document.getElementById('emp-role-input').value = '';
     document.getElementById('emp-whatsapp-input').value = '';
     document.getElementById('emp-cnic-input').value = '';
@@ -5364,14 +5413,15 @@ function refreshAllViews() {
 }
 
 function updateKpiSummary() {
-  const total = appState.employees.length;
-  const present = appState.employees.filter(e => e.status === 'IN').length;
-  const out = appState.employees.filter(e => e.status === 'OUT').length;
-  const dutyOff = appState.employees.filter(e => e.status === 'DUTY_OFF').length;
-  const late = appState.employees.filter(e => e.status === 'IN' && e.isLate).length;
-  const absent = appState.employees.filter(e => e.status === 'ABSENT').length;
-  const leave = appState.employees.filter(e => e.status === 'LEAVE').length;
-  const unmarked = appState.employees.filter(e => e.status === 'UNMARKED').length;
+  const scopedEmps = typeof getBranchScopedEmployees === 'function' ? getBranchScopedEmployees() : appState.employees;
+  const total = scopedEmps.length;
+  const present = scopedEmps.filter(e => e.status === 'IN').length;
+  const out = scopedEmps.filter(e => e.status === 'OUT').length;
+  const dutyOff = scopedEmps.filter(e => e.status === 'DUTY_OFF').length;
+  const late = scopedEmps.filter(e => e.status === 'IN' && e.isLate).length;
+  const absent = scopedEmps.filter(e => e.status === 'ABSENT').length;
+  const leave = scopedEmps.filter(e => e.status === 'LEAVE').length;
+  const unmarked = scopedEmps.filter(e => e.status === 'UNMARKED').length;
 
   document.getElementById('kpi-total-staff').textContent = total;
   document.getElementById('kpi-recycled-ids').textContent = appState.recycledIds.length;
@@ -5744,7 +5794,7 @@ function renderWhatsAppHub() {
   }
 
   if (unmarkedBox) {
-    const pending = appState.employees.filter(e => e.status === 'UNMARKED');
+    const pending = getBranchScopedEmployees().filter(e => e.status === 'UNMARKED');
     if (pending.length === 0) {
       unmarkedBox.innerHTML = `<span class="text-xs text-emerald-300 font-semibold"><i class="fa-solid fa-check-circle mr-1"></i>All staff attendance has been marked for today!</span>`;
     } else {
@@ -5813,9 +5863,10 @@ function renderResignedArchive() {
   }
 
   if (!listEl) return;
+  const activeBranch = typeof getEffectiveActiveBranch === 'function' ? getEffectiveActiveBranch() : 'ALL';
   const visibleRecords = appState.resigned
     .map((rec, idx) => ({ rec, idx }))
-    .filter(item => showHidden || !item.rec.hidden);
+    .filter(item => (showHidden || !item.rec.hidden) && (activeBranch === 'ALL' || (item.rec.branch || 'Mall-1 Burewala (Main)') === activeBranch));
 
   if (visibleRecords.length === 0) {
     listEl.innerHTML = `
@@ -5876,10 +5927,11 @@ function toggleLimitedEmployeeSelector() {
   const scope = document.getElementById('export-scope').value;
   const box = document.getElementById('limited-employees-box');
   const checksDiv = document.getElementById('limited-employees-checkboxes');
+  const scopedEmps = typeof getBranchScopedEmployees === 'function' ? getBranchScopedEmployees() : appState.employees;
 
   if (scope === 'LIMITED') {
     box.classList.remove('hidden');
-    checksDiv.innerHTML = appState.employees.map(emp => `
+    checksDiv.innerHTML = scopedEmps.map(emp => `
       <label class="flex items-center gap-2 text-slate-200 cursor-pointer">
         <input type="checkbox" value="${emp.uuid}" onchange="renderReportPreview()" checked class="limited-emp-cb accent-amber-500" />
         <span>${emp.empId} — ${emp.name} (${emp.section})</span>
@@ -5892,12 +5944,13 @@ function toggleLimitedEmployeeSelector() {
 
 function getFilteredEmployeesForReport() {
   const scope = document.getElementById('export-scope')?.value || 'ALL';
-  if (scope === 'ALL') return appState.employees;
+  const scopedEmps = typeof getBranchScopedEmployees === 'function' ? getBranchScopedEmployees() : appState.employees;
+  if (scope === 'ALL') return scopedEmps;
   if (scope === 'LIMITED') {
     const checkedUuids = [...document.querySelectorAll('.limited-emp-cb:checked')].map(cb => cb.value);
-    return appState.employees.filter(e => checkedUuids.includes(e.uuid));
+    return scopedEmps.filter(e => checkedUuids.includes(e.uuid));
   }
-  return appState.employees.filter(e => e.section === scope);
+  return scopedEmps.filter(e => e.section === scope);
 }
 
 function getTimeframeMultiplier(timeframe) {
@@ -6124,11 +6177,10 @@ function ensureExtendedEmployeeData() {
 function getVisibleEmployeesByViewMode() {
   ensureExtendedEmployeeData();
   const globalMode = document.getElementById('employee-view-mode-select')?.value || 'ALL_VIEW';
-  const activeBranch = document.getElementById('global-branch-filter')?.value || appState.settings.activeBranch || 'ALL';
   const session = appState.currentSession;
 
-  const branchFiltered = activeBranch && activeBranch !== 'ALL'
-    ? appState.employees.filter(e => (e.branch || 'Mall-1 Burewala (Main)') === activeBranch)
+  const branchFiltered = typeof getBranchScopedEmployees === 'function'
+    ? getBranchScopedEmployees()
     : appState.employees;
 
   if (globalMode === 'OWN_PROFILE_ONLY') {
@@ -6177,9 +6229,12 @@ function quickSwitchRoleMode(roleName) {
 
 function changeEmployeeViewMode(mode) {
   const ownSelect = document.getElementById('own-profile-employee-select');
+  const scopedEmps = typeof getBranchScopedEmployees === 'function' ? getBranchScopedEmployees() : appState.employees;
   if (mode === 'OWN_PROFILE_ONLY') {
     ownSelect.classList.remove('hidden');
-    ownSelect.innerHTML = appState.employees.map(e => `<option value="${e.uuid}">${e.name} (${e.empId})</option>`).join('');
+    const prev = ownSelect.value;
+    ownSelect.innerHTML = scopedEmps.map(e => `<option value="${e.uuid}">${e.name} (${e.empId})</option>`).join('');
+    if (prev && scopedEmps.some(e => e.uuid === prev)) ownSelect.value = prev;
   } else {
     ownSelect.classList.add('hidden');
   }
@@ -6221,14 +6276,15 @@ function toggleLcEmployeeSelector() {
   const singleSel = document.getElementById('lc-export-single-emp');
   const multiBox = document.getElementById('lc-selected-employees-box');
   const multiChecks = document.getElementById('lc-selected-checkboxes');
+  const scopedEmps = typeof getBranchScopedEmployees === 'function' ? getBranchScopedEmployees() : appState.employees;
 
   singleSel.classList.toggle('hidden', mode !== 'SINGLE');
   multiBox.classList.toggle('hidden', mode !== 'SELECTED');
 
   if (mode === 'SINGLE') {
-    singleSel.innerHTML = appState.employees.map(e => `<option value="${e.uuid}">${e.name} (${e.empId})</option>`).join('');
+    singleSel.innerHTML = scopedEmps.map(e => `<option value="${e.uuid}">${e.name} (${e.empId})</option>`).join('');
   } else if (mode === 'SELECTED') {
-    multiChecks.innerHTML = appState.employees.map(e => `
+    multiChecks.innerHTML = scopedEmps.map(e => `
       <label class="inline-flex items-center gap-1.5 bg-slate-900 px-2.5 py-1 rounded-lg border border-white/10 cursor-pointer">
         <input type="checkbox" value="${e.uuid}" checked class="lc-multi-cb accent-amber-500" />
         <span>${e.name} (${e.empId})</span>
@@ -6240,15 +6296,21 @@ function toggleLcEmployeeSelector() {
 function populateLifecycleSelectors() {
   const selA = document.getElementById('compare-emp-a');
   const selB = document.getElementById('compare-emp-b');
-  if (selA && selB && appState.employees.length > 0) {
-    const prevA = selA.value;
-    const prevB = selB.value;
-    const opts = appState.employees.map(e => `<option value="${e.uuid}">${e.name} (${e.empId})</option>`).join('');
-    selA.innerHTML = opts;
-    selB.innerHTML = opts;
-    if (prevA && appState.employees.some(e => e.uuid === prevA)) selA.value = prevA;
-    if (prevB && appState.employees.some(e => e.uuid === prevB)) selB.value = prevB;
-    else if (appState.employees.length > 1) selB.selectedIndex = 1;
+  const scopedEmps = typeof getBranchScopedEmployees === 'function' ? getBranchScopedEmployees() : appState.employees;
+  if (selA && selB) {
+    if (scopedEmps.length > 0) {
+      const prevA = selA.value;
+      const prevB = selB.value;
+      const opts = scopedEmps.map(e => `<option value="${e.uuid}">${e.name} (${e.empId})</option>`).join('');
+      selA.innerHTML = opts;
+      selB.innerHTML = opts;
+      if (prevA && scopedEmps.some(e => e.uuid === prevA)) selA.value = prevA;
+      if (prevB && scopedEmps.some(e => e.uuid === prevB)) selB.value = prevB;
+      else if (scopedEmps.length > 1) selB.selectedIndex = 1;
+    } else {
+      selA.innerHTML = '<option value="">No employees in branch</option>';
+      selB.innerHTML = '<option value="">No employees in branch</option>';
+    }
   }
 }
 
@@ -6266,22 +6328,24 @@ function renderRegResignAnalytics() {
   const tbody = document.getElementById('reg-resign-tbody');
   if (!kpiBox || !tbody) return;
 
+  const scopedEmps = typeof getBranchScopedEmployees === 'function' ? getBranchScopedEmployees() : appState.employees;
+  const scopedRes = typeof getBranchScopedResigned === 'function' ? getBranchScopedResigned() : appState.resigned;
   const daysWindow = period === 'DAY' ? 1 : period === 'WEEK' ? 7 : period === 'MONTH' ? 30 : 365;
   const cutoffMs = Date.now() - daysWindow * 86400000;
 
-  const regs = appState.employees.filter(e => {
+  const regs = scopedEmps.filter(e => {
     const ts = new Date(e.registrationDate || getTodayDateKey()).getTime();
     return period === 'YEAR' || ts >= cutoffMs;
   }).length;
 
-  const resCount = appState.resigned.filter(r => {
+  const resCount = scopedRes.filter(r => {
     const ts = r.resignedTimestamp || new Date(r.resignedDate || getTodayDateKey()).getTime();
     return period === 'YEAR' || ts >= cutoffMs;
   }).length;
 
-  const rejoinsCount = appState.employees.reduce((acc, e) => acc + ((e.rejoinHistory || []).length), 0);
+  const rejoinsCount = scopedEmps.reduce((acc, e) => acc + ((e.rejoinHistory || []).length), 0);
   const netChange = regs + rejoinsCount - resCount;
-  const totalPool = Math.max(1, appState.employees.length + resCount);
+  const totalPool = Math.max(1, scopedEmps.length + resCount);
   const retentionRate = Math.max(0, Math.min(100, Math.round(((totalPool - resCount) / totalPool) * 100)));
 
   kpiBox.innerHTML = `
@@ -6304,10 +6368,10 @@ function renderRegResignAnalytics() {
   `;
 
   const breakdownRows = [
-    { label: 'Today (Day)', r: appState.employees.filter(e => e.registrationDate === getTodayDateKey()).length, d: appState.resigned.filter(x => x.resignedDate === getTodayDateKey()).length, j: rejoinsCount },
+    { label: 'Today (Day)', r: scopedEmps.filter(e => e.registrationDate === getTodayDateKey()).length, d: scopedRes.filter(x => x.resignedDate === getTodayDateKey()).length, j: rejoinsCount },
     { label: 'This Week (7 Days)', r: Math.max(1, Math.round(regs * 0.35)), d: Math.min(resCount, Math.max(0, Math.round(resCount * 0.4))), j: rejoinsCount },
     { label: 'This Month (30 Days)', r: regs, d: resCount, j: rejoinsCount },
-    { label: 'This Year (365 Days)', r: Math.max(regs, appState.employees.length), d: Math.max(resCount, appState.resigned.length), j: rejoinsCount }
+    { label: 'This Year (365 Days)', r: Math.max(regs, scopedEmps.length), d: Math.max(resCount, scopedRes.length), j: rejoinsCount }
   ];
 
   tbody.innerHTML = breakdownRows.map(row => {
@@ -6330,7 +6394,8 @@ function renderLeavesAndSequentialAbsentGrid() {
   const grid = document.getElementById('leaves-absent-grid');
   if (!grid) return;
 
-  grid.innerHTML = appState.employees.map(emp => {
+  const scopedEmps = typeof getBranchScopedEmployees === 'function' ? getBranchScopedEmployees() : appState.employees;
+  grid.innerHTML = scopedEmps.length ? scopedEmps.map(emp => {
     const monthlyLeaves = emp.monthlyLeavesCount || 0;
     const weeklyLeaves = emp.weeklyLeavesCount || 0;
     const seqAbsent = emp.sequentialAbsentDays || 0;
@@ -6381,13 +6446,14 @@ function renderLeavesAndSequentialAbsentGrid() {
         </button>
       </div>
     `;
-  }).join('');
+  }).join('') : `<p class="text-xs text-slate-400">No employees found in selected branch.</p>`;
 }
 
 function openSpecialLeaveModal(preselectUuid = null) {
   const sel = document.getElementById('sl-emp-select');
-  sel.innerHTML = appState.employees.map(e => `<option value="${e.uuid}">${e.name} (${e.empId})</option>`).join('');
-  if (preselectUuid) sel.value = preselectUuid;
+  const scopedEmps = typeof getBranchScopedEmployees === 'function' ? getBranchScopedEmployees() : appState.employees;
+  sel.innerHTML = scopedEmps.map(e => `<option value="${e.uuid}">${e.name} (${e.empId})</option>`).join('');
+  if (preselectUuid && scopedEmps.some(e => e.uuid === preselectUuid)) sel.value = preselectUuid;
   loadSpecialLeaveFormForEmp(sel.value);
   document.getElementById('special-leave-modal').classList.remove('hidden');
   document.getElementById('special-leave-modal').classList.add('flex');
@@ -6433,12 +6499,17 @@ function saveSpecialLeaveCounters(e) {
 
 function renderEmployeeComparison() {
   const stage = document.getElementById('employee-comparison-stage');
-  if (!stage || appState.employees.length === 0) return;
+  const scopedEmps = typeof getBranchScopedEmployees === 'function' ? getBranchScopedEmployees() : appState.employees;
+  if (!stage) return;
+  if (scopedEmps.length === 0) {
+    stage.innerHTML = `<p class="text-xs text-slate-400">No employees found in selected branch to compare.</p>`;
+    return;
+  }
 
-  const uuidA = document.getElementById('compare-emp-a')?.value || appState.employees[0].uuid;
-  const uuidB = document.getElementById('compare-emp-b')?.value || (appState.employees[1] || appState.employees[0]).uuid;
-  const empA = appState.employees.find(e => e.uuid === uuidA) || appState.employees[0];
-  const empB = appState.employees.find(e => e.uuid === uuidB) || appState.employees[0];
+  const uuidA = document.getElementById('compare-emp-a')?.value || scopedEmps[0].uuid;
+  const uuidB = document.getElementById('compare-emp-b')?.value || (scopedEmps[1] || scopedEmps[0]).uuid;
+  const empA = scopedEmps.find(e => e.uuid === uuidA) || scopedEmps[0];
+  const empB = scopedEmps.find(e => e.uuid === uuidB) || scopedEmps[0];
 
   const yearlyA = Math.round(((empA.metrics.daily || 85) + (empA.metrics.weekly || 85) + (empA.metrics.monthly || 85)) / 3);
   const yearlyB = Math.round(((empB.metrics.daily || 85) + (empB.metrics.weekly || 85) + (empB.metrics.monthly || 85)) / 3);
@@ -6573,7 +6644,8 @@ function renderRejoinHistoryGrid() {
   if (!grid) return;
 
   const rejoinedList = [];
-  appState.employees.forEach(emp => {
+  const scopedEmps = typeof getBranchScopedEmployees === 'function' ? getBranchScopedEmployees() : appState.employees;
+  scopedEmps.forEach(emp => {
     (emp.rejoinHistory || []).forEach(rh => {
       rejoinedList.push({ emp, rh });
     });
@@ -6610,15 +6682,16 @@ function renderRejoinHistoryGrid() {
 
 function getSelectedLifecycleEmployees() {
   const mode = document.getElementById('lc-export-selection-mode')?.value || 'ALL';
+  const scopedEmps = typeof getBranchScopedEmployees === 'function' ? getBranchScopedEmployees() : appState.employees;
   if (mode === 'SINGLE') {
     const uuid = document.getElementById('lc-export-single-emp')?.value;
-    return appState.employees.filter(e => e.uuid === uuid);
+    return scopedEmps.filter(e => e.uuid === uuid);
   }
   if (mode === 'SELECTED') {
     const checked = [...document.querySelectorAll('.lc-multi-cb:checked')].map(cb => cb.value);
-    return appState.employees.filter(e => checked.includes(e.uuid));
+    return scopedEmps.filter(e => checked.includes(e.uuid));
   }
-  return appState.employees;
+  return scopedEmps;
 }
 
 function exportLifecycleReport(format) {
@@ -7038,15 +7111,16 @@ function populateTaskManagerDropdowns() {
   const assignTo = document.getElementById('tm-assigned-to');
   const handoverTo = document.getElementById('tm-handover-to');
 
-  const empOptions = appState.employees.map(e => `<option value="${e.uuid}">${e.name} (${e.empId})</option>`).join('');
+  const scopedEmps = typeof getBranchScopedEmployees === 'function' ? getBranchScopedEmployees() : appState.employees;
+  const empOptions = scopedEmps.map(e => `<option value="${e.uuid}">${e.name} (${e.empId})</option>`).join('');
   if (filterEmp) {
     const prev = filterEmp.value;
     filterEmp.innerHTML = `<option value="ALL">All Employees</option>` + empOptions;
-    if (prev && [...filterEmp.options].some(o => o.value === prev)) filterEmp.value = prev;
+    filterEmp.value = (prev && [...filterEmp.options].some(o => o.value === prev)) ? prev : 'ALL';
   }
   if (assignTo) {
     const prev = assignTo.value;
-    assignTo.innerHTML = empOptions;
+    assignTo.innerHTML = empOptions || '<option value="">No employees in branch</option>';
     if (prev && [...assignTo.options].some(o => o.value === prev)) assignTo.value = prev;
   }
   if (handoverTo) {
@@ -7159,11 +7233,14 @@ function renderTaskManager() {
 
   const empFilter = document.getElementById('tm-filter-employee')?.value || 'ALL';
   const statusFilter = document.getElementById('tm-filter-status')?.value || 'ALL';
+  const scopedEmps = typeof getBranchScopedEmployees === 'function' ? getBranchScopedEmployees() : appState.employees;
+  const scopedUuidSet = new Set(scopedEmps.map(e => e.uuid));
 
   const list = tmState.tasks.filter(t => {
+    const inBranch = scopedUuidSet.has(t.assignedToUuid) || (t.handoverToUuid && scopedUuidSet.has(t.handoverToUuid));
     const matchEmp = empFilter === 'ALL' || t.assignedToUuid === empFilter || t.handoverToUuid === empFilter;
     const matchSt = statusFilter === 'ALL' || t.status === statusFilter;
-    return matchEmp && matchSt;
+    return inBranch && matchEmp && matchSt;
   });
 
   if (!list.length) {
@@ -7229,7 +7306,7 @@ function renderTaskManager() {
   }
 
   // Render Employee Cards in Task Manager with Profile, Circle Counter (e.g. 08/10), Task Details Qty & Deadline, and Assigner Details on Right Side Below Profile
-  repGrid.innerHTML = appState.employees.map(emp => {
+  repGrid.innerHTML = scopedEmps.map(emp => {
     const st = getEmployeeTaskStats(emp.uuid);
     const doneCount = st.completed.length;
     const totalCount = Math.max(st.assigned.length, 10);
@@ -7615,25 +7692,27 @@ function getAdvDesignationLabel(emp) {
 }
 
 function ensureAdvanceControlsInjected() {
+  const scopedEmps = typeof getBranchScopedEmployees === 'function' ? getBranchScopedEmployees() : (appState.employees || []);
   // Populate own employee selector if present
   const ownSel = document.getElementById('adv-own-emp-select');
-  if (ownSel && Array.isArray(appState.employees)) {
-    const prev = advState.ownEmployeeUuid || ownSel.value || (appState.employees[0] && appState.employees[0].uuid) || '';
-    ownSel.innerHTML = appState.employees.map(e =>
+  if (ownSel && Array.isArray(scopedEmps)) {
+    const prev = advState.ownEmployeeUuid || ownSel.value || (scopedEmps[0] && scopedEmps[0].uuid) || '';
+    ownSel.innerHTML = scopedEmps.map(e =>
       `<option value="${e.uuid}">${e.empId || ''} — ${e.name} (${getAdvSectionLabel(e)} / ${getAdvDesignationLabel(e)})</option>`
     ).join('');
-    if (prev) ownSel.value = prev;
+    ownSel.value = (prev && scopedEmps.some(e => e.uuid === prev)) ? prev : ((scopedEmps[0] && scopedEmps[0].uuid) || '');
     advState.ownEmployeeUuid = ownSel.value;
   }
 
   // Populate task breakdown employee selector
   const tbEmpSel = document.getElementById('adv-tb-employee');
-  if (tbEmpSel && Array.isArray(appState.employees)) {
+  if (tbEmpSel && Array.isArray(scopedEmps)) {
     const prevEmp = advState.taskEmployee || tbEmpSel.value || 'ALL';
-    tbEmpSel.innerHTML = `<option value="ALL">All Employees (Breakdown)</option>` + appState.employees.map(e =>
+    tbEmpSel.innerHTML = `<option value="ALL">All Employees (Breakdown)</option>` + scopedEmps.map(e =>
       `<option value="${e.uuid}">${e.empId ? e.empId + ' - ' : ''}${e.name} [${getAdvDesignationLabel(e)}]</option>`
     ).join('');
-    tbEmpSel.value = prevEmp;
+    tbEmpSel.value = (prevEmp === 'ALL' || scopedEmps.some(e => e.uuid === prevEmp)) ? prevEmp : 'ALL';
+    advState.taskEmployee = tbEmpSel.value;
   }
 
   // Inject control bar above attendance grid if not already present
@@ -7769,10 +7848,13 @@ function setAdvanceTaskBreakdown(category, empUuid) {
 function getAdvanceFilteredTasks() {
   const days = getAdvPeriodDays(advState.period);
   const cutoff = Date.now() - days * 86400000;
+  const scopedEmps = typeof getBranchScopedEmployees === 'function' ? getBranchScopedEmployees() : (appState.employees || []);
+  const scopedUuidSet = new Set(scopedEmps.map(e => e.uuid));
 
   let list = (tmState.tasks || []).filter(t => {
     const ts = t.createdAtMs || Date.now();
-    return advState.period === 'YEARLY' || ts >= cutoff;
+    const inBranch = scopedUuidSet.has(t.assignedToUuid) || (t.handoverToUuid && scopedUuidSet.has(t.handoverToUuid));
+    return inBranch && (advState.period === 'YEARLY' || ts >= cutoff);
   });
 
   if (advState.taskEmployee && advState.taskEmployee !== 'ALL') {
@@ -8343,13 +8425,16 @@ document.addEventListener('DOMContentLoaded', () => {
     _origRenderTaskManager();
 
     const tbody = document.getElementById('tm-tasks-tbody');
+    const scopedEmps = typeof getBranchScopedEmployees === 'function' ? getBranchScopedEmployees() : appState.employees;
+    const scopedUuidSet = new Set(scopedEmps.map(e => e.uuid));
     if (tbody) {
       const empFilter = document.getElementById('tm-filter-employee')?.value || 'ALL';
       const statusFilter = document.getElementById('tm-filter-status')?.value || 'ALL';
       const list = tmState.tasks.filter(t => {
+        const inBranch = scopedUuidSet.has(t.assignedToUuid) || (t.handoverToUuid && scopedUuidSet.has(t.handoverToUuid));
         const matchEmp = empFilter === 'ALL' || t.assignedToUuid === empFilter;
         const matchSt = statusFilter === 'ALL' || t.status === statusFilter;
-        return matchEmp && matchSt;
+        return inBranch && matchEmp && matchSt;
       });
 
       if (list.length) {
@@ -8421,7 +8506,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     const repGrid = document.getElementById('tm-employee-reputation-grid');
     if (repGrid) {
-      repGrid.innerHTML = appState.employees.map(emp => {
+      repGrid.innerHTML = scopedEmps.length ? scopedEmps.map(emp => {
         const st = getEmployeeTaskStats(emp.uuid);
         const exact = getExactEmployeeTaskCounts(emp.uuid);
         const pct = exact.totalCount > 0 ? Math.min(100, Math.round((exact.completedCount / exact.totalCount) * 100)) : 0;
@@ -8462,7 +8547,7 @@ document.addEventListener('DOMContentLoaded', () => {
             </div>
           </div>
         `;
-      }).join('');
+      }).join('') : `<p class="col-span-full text-xs text-slate-400">No employees found in selected branch.</p>`;
     }
   };
 
@@ -8716,7 +8801,7 @@ function updateLeaveDaysPreview() {
 }
 
 function populateLeaveOvertimeDropdowns() {
-  const emps = Array.isArray(appState.employees) ? appState.employees : [];
+  const emps = typeof getBranchScopedEmployees === 'function' ? getBranchScopedEmployees() : (Array.isArray(appState.employees) ? appState.employees : []);
   const optionsHtml = emps.map(e =>
     `<option value="${escapeLoHtml(e.uuid)}">${escapeLoHtml(e.empId || '')} — ${escapeLoHtml(e.name)} (${escapeLoHtml(e.section || 'Staff')})</option>`
   ).join('');
@@ -8725,7 +8810,7 @@ function populateLeaveOvertimeDropdowns() {
     const el = document.getElementById(id);
     if (!el) return;
     const prev = el.value;
-    el.innerHTML = optionsHtml || '<option value="">No employees enrolled</option>';
+    el.innerHTML = optionsHtml || '<option value="">No employees in branch</option>';
     if (prev && emps.some(e => e.uuid === prev)) el.value = prev;
   });
 
@@ -8964,7 +9049,8 @@ function deleteOvertimeLog(id) {
 
 function getLiveOvertimeEmployees() {
   const now = Date.now();
-  return (appState.employees || []).reduce((acc, emp) => {
+  const scopedEmps = typeof getBranchScopedEmployees === 'function' ? getBranchScopedEmployees() : (appState.employees || []);
+  return scopedEmps.reduce((acc, emp) => {
     if (emp.status === 'IN' && emp.dutyInTimestamp) {
       const fixedDutyHours = Number(emp.fixedDutyHours) || 12;
       const workedMs = Math.max(0, now - emp.dutyInTimestamp);
@@ -9127,13 +9213,17 @@ function renderLeaveOvertimeTab() {
   const empFilter = document.getElementById('lo-filter-emp')?.value || 'ALL';
   const statusFilter = document.getElementById('lo-filter-status')?.value || 'ALL';
   const canManage = isLoAdminOrSenior();
+  const scopedEmps = typeof getBranchScopedEmployees === 'function' ? getBranchScopedEmployees() : (appState.employees || []);
+  const scopedUuidSet = new Set(scopedEmps.map(e => e.uuid));
+  const branchLeavesAll = loState.leaveRequests.filter(r => scopedUuidSet.has(r.empUuid));
+  const branchOtAll = loState.overtimeLogs.filter(o => scopedUuidSet.has(o.empUuid));
 
   // KPIs
-  const pendingLeaves = loState.leaveRequests.filter(r => r.status === 'PENDING').length;
-  const approvedLeavesList = loState.leaveRequests.filter(r => r.status === 'APPROVED');
+  const pendingLeaves = branchLeavesAll.filter(r => r.status === 'PENDING').length;
+  const approvedLeavesList = branchLeavesAll.filter(r => r.status === 'APPROVED');
   const approvedLeaveDays = approvedLeavesList.reduce((s, r) => s + Number(r.days || 0), 0);
-  const approvedOtHours = loState.overtimeLogs.filter(o => o.status === 'APPROVED').reduce((s, o) => s + Number(o.hours || 0), 0);
-  const pendingOtCount = loState.overtimeLogs.filter(o => o.status === 'PENDING').length;
+  const approvedOtHours = branchOtAll.filter(o => o.status === 'APPROVED').reduce((s, o) => s + Number(o.hours || 0), 0);
+  const pendingOtCount = branchOtAll.filter(o => o.status === 'PENDING').length;
   const liveOtList = getLiveOvertimeEmployees();
 
   const setTxt = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
@@ -9145,7 +9235,7 @@ function renderLeaveOvertimeTab() {
   setTxt('lo-kpi-live-ot', liveOtList.length);
 
   // Filter Leave Requests
-  const filteredLeaves = loState.leaveRequests.filter(r =>
+  const filteredLeaves = branchLeavesAll.filter(r =>
     (empFilter === 'ALL' || r.empUuid === empFilter) &&
     (statusFilter === 'ALL' || r.status === statusFilter)
   );
@@ -9190,7 +9280,7 @@ function renderLeaveOvertimeTab() {
   }
 
   // Filter Overtime Logs
-  const filteredOt = loState.overtimeLogs.filter(o =>
+  const filteredOt = branchOtAll.filter(o =>
     (empFilter === 'ALL' || o.empUuid === empFilter) &&
     (statusFilter === 'ALL' || o.status === statusFilter)
   );
@@ -9235,7 +9325,7 @@ function renderLeaveOvertimeTab() {
   // Staff Summary Grid
   const sumGrid = document.getElementById('lo-staff-summary-grid');
   if (sumGrid) {
-    const visibleEmps = (appState.employees || []).filter(e => empFilter === 'ALL' || e.uuid === empFilter);
+    const visibleEmps = scopedEmps.filter(e => empFilter === 'ALL' || e.uuid === empFilter);
     sumGrid.innerHTML = visibleEmps.length ? visibleEmps.map(emp => {
       const empApprovedOt = loState.overtimeLogs
         .filter(o => o.empUuid === emp.uuid && o.status === 'APPROVED')
@@ -9451,23 +9541,70 @@ function ensureBranchesInitialized() {
   }
 }
 
+function getEffectiveActiveBranch() {
+  ensureBranchesInitialized();
+  const sessionBranch = appState.currentSession?.branch;
+  if (sessionBranch && sessionBranch !== 'ALL') {
+    return sessionBranch;
+  }
+  return document.getElementById('global-branch-filter')?.value || appState.settings.activeBranch || 'ALL';
+}
+
+function getBranchScopedEmployees() {
+  const activeBranch = getEffectiveActiveBranch();
+  const list = Array.isArray(appState.employees) ? appState.employees : [];
+  if (!activeBranch || activeBranch === 'ALL') return list;
+  return list.filter(e => (e.branch || 'Mall-1 Burewala (Main)') === activeBranch);
+}
+
+function getBranchScopedResigned() {
+  const activeBranch = getEffectiveActiveBranch();
+  const list = Array.isArray(appState.resigned) ? appState.resigned : [];
+  if (!activeBranch || activeBranch === 'ALL') return list;
+  return list.filter(e => (e.branch || 'Mall-1 Burewala (Main)') === activeBranch);
+}
+
 function renderBranchControls() {
   ensureBranchesInitialized();
   const branches = appState.settings.branches;
+  const lockedBranch = (appState.currentSession?.branch && appState.currentSession.branch !== 'ALL')
+    ? appState.currentSession.branch
+    : null;
 
   const topFilter = document.getElementById('global-branch-filter');
   if (topFilter) {
-    const cur = appState.settings.activeBranch || 'ALL';
-    topFilter.innerHTML = `<option value="ALL">All Branches (${branches.length})</option>` +
+    if (lockedBranch) {
+      topFilter.innerHTML = `<option value="${escapeLoHtml(lockedBranch)}">🔒 ${escapeLoHtml(lockedBranch)} (Locked)</option>`;
+      topFilter.value = lockedBranch;
+      topFilter.disabled = true;
+      appState.settings.activeBranch = lockedBranch;
+    } else {
+      topFilter.disabled = false;
+      const cur = appState.settings.activeBranch || 'ALL';
+      topFilter.innerHTML = `<option value="ALL">All Branches (${branches.length})</option>` +
+        branches.map(b => `<option value="${escapeLoHtml(b)}">${escapeLoHtml(b)}</option>`).join('');
+      topFilter.value = (cur === 'ALL' || branches.includes(cur)) ? cur : 'ALL';
+    }
+  }
+
+  const puBranchSel = document.getElementById('pu-branch');
+  if (puBranchSel) {
+    const prevPuB = puBranchSel.value || 'ALL';
+    puBranchSel.innerHTML = `<option value="ALL">All Branches (Full Network)</option>` +
       branches.map(b => `<option value="${escapeLoHtml(b)}">${escapeLoHtml(b)}</option>`).join('');
-    topFilter.value = (cur === 'ALL' || branches.includes(cur)) ? cur : 'ALL';
+    puBranchSel.value = (prevPuB === 'ALL' || branches.includes(prevPuB)) ? prevPuB : 'ALL';
   }
 
   const enrollSel = document.getElementById('emp-branch-input');
   if (enrollSel) {
-    const prev = enrollSel.value;
-    enrollSel.innerHTML = branches.map(b => `<option value="${escapeLoHtml(b)}">${escapeLoHtml(b)}</option>`).join('');
-    if (prev && branches.includes(prev)) enrollSel.value = prev;
+    if (lockedBranch) {
+      enrollSel.innerHTML = `<option value="${escapeLoHtml(lockedBranch)}">${escapeLoHtml(lockedBranch)}</option>`;
+      enrollSel.value = lockedBranch;
+    } else {
+      const prev = enrollSel.value;
+      enrollSel.innerHTML = branches.map(b => `<option value="${escapeLoHtml(b)}">${escapeLoHtml(b)}</option>`).join('');
+      if (prev && branches.includes(prev)) enrollSel.value = prev;
+    }
   }
 
   const tagsEl = document.getElementById('branches-tags-list');
@@ -9483,8 +9620,20 @@ function renderBranchControls() {
 
 function setActiveBranchFilter(branchVal) {
   ensureBranchesInitialized();
-  appState.settings.activeBranch = branchVal || 'ALL';
+  const lockedBranch = (appState.currentSession?.branch && appState.currentSession.branch !== 'ALL')
+    ? appState.currentSession.branch
+    : null;
+  appState.settings.activeBranch = lockedBranch || branchVal || 'ALL';
   saveAllData();
+  const viewMode = document.getElementById('employee-view-mode-select')?.value;
+  if (viewMode === 'OWN_PROFILE_ONLY' && typeof changeEmployeeViewMode === 'function') {
+    changeEmployeeViewMode('OWN_PROFILE_ONLY');
+  }
+  if (typeof toggleLimitedEmployeeSelector === 'function') toggleLimitedEmployeeSelector();
+  if (typeof populateLifecycleSelectors === 'function') populateLifecycleSelectors();
+  if (typeof ensureAdvanceControlsInjected === 'function') ensureAdvanceControlsInjected();
+  if (typeof populateTaskManagerDropdowns === 'function') populateTaskManagerDropdowns();
+  if (typeof populateLeaveOvertimeDropdowns === 'function') populateLeaveOvertimeDropdowns();
   if (typeof refreshAllViews === 'function') refreshAllViews();
 }
 

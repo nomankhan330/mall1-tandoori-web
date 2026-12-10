@@ -52,6 +52,9 @@ class CommandCenterController extends Controller
         $activeEmployees = Employee::where('is_resigned', false)->orderBy('id')->get()->map(fn ($e) => $this->serializeEmployee($e))->values();
         $resignedEmployees = Employee::where('is_resigned', true)->orderByDesc('updated_at')->get()->map(fn ($e) => $this->serializeResigned($e))->values();
 
+        $settingsMap = AppSetting::pluck('value', 'key');
+        $portalUserBranches = is_array($settingsMap['portal_user_branches'] ?? null) ? $settingsMap['portal_user_branches'] : [];
+
         $portalUsers = PortalUser::where('is_admin', false)->orderBy('id')->get()->map(fn ($u) => [
             'id' => $u->uid,
             'fullName' => $u->full_name,
@@ -60,6 +63,7 @@ class CommandCenterController extends Controller
             'hasPassword' => true,
             'designation' => $u->designation,
             'section' => $u->section,
+            'branch' => $portalUserBranches[$u->uid] ?? 'ALL',
             'permission' => $u->permission,
         ])->values();
 
@@ -140,8 +144,6 @@ class CommandCenterController extends Controller
                 'days' => $ma->days ?: [],
             ];
         }
-
-        $settingsMap = AppSetting::pluck('value', 'key');
 
         return [
             'ok' => true,
@@ -269,13 +271,15 @@ class CommandCenterController extends Controller
                 }
             }
 
-            // 2. Sync Portal Users (non-admin)
+            // 2. Sync Portal Users (non-admin) & their Branch assignments
             if (isset($data['portalUsers']) && is_array($data['portalUsers'])) {
                 $keepUids = [];
+                $branchMap = [];
                 foreach ($data['portalUsers'] as $u) {
                     if (empty($u['username'])) continue;
                     $uid = $u['id'] ?? ('pu-' . Str::random(6));
                     $keepUids[] = $uid;
+                    $branchMap[$uid] = ! empty($u['branch']) ? $u['branch'] : 'ALL';
                     $existing = PortalUser::where('uid', $uid)->orWhere('username', $u['username'])->first();
                     $passwordHash = $existing?->password ?: Hash::make('123');
                     if (! empty($u['password'])) {
@@ -295,6 +299,7 @@ class CommandCenterController extends Controller
                     );
                 }
                 PortalUser::where('is_admin', false)->whereNotIn('uid', $keepUids)->delete();
+                AppSetting::updateOrCreate(['key' => 'portal_user_branches'], ['value' => $branchMap]);
             }
 
             // 3. Sync WhatsApp Logs (latest 50 for fast TiDB sync)

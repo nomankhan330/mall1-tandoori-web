@@ -133,4 +133,38 @@ class CommandCenterApiTest extends TestCase
             ],
         ])->assertOk()->assertJsonPath('ok', true);
     }
+
+    public function test_portal_user_branch_assignment_persists_and_returns_in_login_session(): void
+    {
+        $this->seed(Mall1TandooriSeeder::class);
+
+        $this->postJson('/api/auth/login-admin', [
+            'username' => 'admin',
+            'password' => '123',
+        ])->assertOk();
+
+        $this->postJson('/api/state/sync', [
+            'portalUsers' => [[
+                'id' => 'pu-lahore-1',
+                'fullName' => 'Lahore Manager',
+                'username' => 'lhr_mgr',
+                'password' => '123',
+                'designation' => 'Operation Manager',
+                'branch' => 'Lahore Branch',
+                'section' => 'ALL',
+                'permission' => 'FULL',
+            ]],
+        ])->assertOk();
+
+        $boot = $this->getJson('/api/state/bootstrap')->assertOk();
+        $boot->assertJsonPath('portalUsers.0.branch', 'Lahore Branch');
+
+        $this->postJson('/api/auth/logout')->assertOk();
+        $this->postJson('/api/auth/login-staff', [
+            'username' => 'lhr_mgr',
+            'password' => '123',
+        ])->assertOk()
+          ->assertJsonPath('session.branch', 'Lahore Branch')
+          ->assertJsonPath('session.username', 'lhr_mgr');
+    }
 }
