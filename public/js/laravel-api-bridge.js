@@ -65,27 +65,113 @@
     }
   }
 
-  function setAuthLoading(isLoading, formEl, titleText, subText) {
+  // Unified button loading state (spinner + "Loading..." while request / sync is in flight)
+  const nativeFetch = window.fetch.bind(window);
+  let pendingClickButton = null;
+  let pendingClickClearTimer = null;
+
+  function setPendingClickButton(btn) {
+    if (!btn || !(btn instanceof HTMLElement)) return;
+    if (btn.dataset.m1tBtnLoading === '1') return;
+    pendingClickButton = btn;
+    clearTimeout(pendingClickClearTimer);
+    pendingClickClearTimer = setTimeout(() => {
+      pendingClickButton = null;
+    }, 0);
+  }
+
+  function restoreButtonVisual(btn) {
+    if (!btn) return;
+    clearTimeout(btn._m1tSafetyTimer);
+    btn._m1tSafetyTimer = null;
+    btn._m1tLoadingCount = 0;
+    delete btn.dataset.m1tBtnLoading;
+    if (btn.isConnected && btn._m1tOrigHtml !== undefined) {
+      btn.innerHTML = btn._m1tOrigHtml;
+      btn.disabled = !!btn._m1tOrigDisabled;
+      btn.classList.remove('opacity-75', 'cursor-wait');
+    }
+    delete btn._m1tOrigHtml;
+    delete btn._m1tOrigDisabled;
+  }
+
+  function acquireButtonLoading(targetBtn) {
+    const btn = targetBtn || pendingClickButton;
+    if (!btn || !(btn instanceof HTMLElement)) return () => {};
+
+    const prevCount = Number(btn._m1tLoadingCount || 0);
+    btn._m1tLoadingCount = prevCount + 1;
+
+    if (prevCount === 0) {
+      btn._m1tOrigHtml = btn.innerHTML;
+      btn._m1tOrigDisabled = !!btn.disabled;
+      btn.dataset.m1tBtnLoading = '1';
+
+      const rawText = (btn.textContent || '').replace(/\s+/g, ' ').trim();
+      const width = btn.getBoundingClientRect ? btn.getBoundingClientRect().width : 0;
+      const isCompact = rawText.length <= 2 || (width > 0 && width < 58);
+
+      btn.disabled = true;
+      btn.classList.add('opacity-75', 'cursor-wait');
+      btn.innerHTML = isCompact
+        ? '<i class="fa-solid fa-circle-notch fa-spin"></i>'
+        : '<i class="fa-solid fa-circle-notch fa-spin mr-1.5"></i><span>Loading...</span>';
+
+      clearTimeout(btn._m1tSafetyTimer);
+      btn._m1tSafetyTimer = setTimeout(() => restoreButtonVisual(btn), 25000);
+    }
+
+    let released = false;
+    return function releaseButtonLoading() {
+      if (released) return;
+      released = true;
+      const nextCount = Math.max(0, Number(btn._m1tLoadingCount || 1) - 1);
+      btn._m1tLoadingCount = nextCount;
+      if (nextCount === 0) {
+        restoreButtonVisual(btn);
+      }
+    };
+  }
+
+  function flushReleaseQueue(queue) {
+    while (queue.length) {
+      const fn = queue.shift();
+      try { if (typeof fn === 'function') fn(); } catch (e) {}
+    }
+  }
+
+  document.addEventListener('click', (e) => {
+    const btn = e.target && e.target.closest ? e.target.closest('button, [role="button"]') : null;
+    if (btn) setPendingClickButton(btn);
+  }, true);
+
+  document.addEventListener('submit', (e) => {
+    const btn = e.submitter || (e.target && e.target.querySelector
+      ? e.target.querySelector('button[type="submit"], button:not([type])')
+      : null);
+    if (btn) setPendingClickButton(btn);
+  }, true);
+
+  window.fetch = function (input, init) {
+    const url = typeof input === 'string' ? input : (input && input.url) || '';
+    const isBackgroundCheck = url.includes('/api/state/version');
+    const release = (!isBackgroundCheck && pendingClickButton)
+      ? acquireButtonLoading(pendingClickButton)
+      : null;
+    try {
+      const p = nativeFetch(input, init);
+      return release ? Promise.resolve(p).finally(release) : p;
+    } catch (err) {
+      if (release) release();
+      throw err;
+    }
+  };
+
+  function setAuthLoading(isLoading, _formEl, titleText, subText) {
     ensureLoaderUI();
     const overlay = document.getElementById('m1t-auth-loader-overlay');
     const titleEl = document.getElementById('m1t-loader-title');
     const subEl = document.getElementById('m1t-loader-sub');
-
-    if (formEl) {
-      const btn = formEl.querySelector('button[type="submit"]');
-      if (btn) {
-        if (isLoading) {
-          if (!btn.dataset.origHtml) btn.dataset.origHtml = btn.innerHTML;
-          btn.disabled = true;
-          btn.classList.add('opacity-75', 'cursor-wait');
-          btn.innerHTML = '<i class="fa-solid fa-circle-notch fa-spin mr-1.5"></i> Please wait...';
-        } else {
-          btn.disabled = false;
-          btn.classList.remove('opacity-75', 'cursor-wait');
-          if (btn.dataset.origHtml) btn.innerHTML = btn.dataset.origHtml;
-        }
-      }
-    }
 
     if (overlay) {
       if (isLoading) {
@@ -115,7 +201,7 @@
       options.body && !(options.body instanceof FormData) ? { 'Content-Type': 'application/json' } : {},
       options.headers || {}
     );
-    const res = await fetch(finalUrl, {
+    const res = await window.fetch(finalUrl, {
       credentials: 'same-origin',
       cache: 'no-store',
       ...options,
@@ -144,6 +230,9 @@
   let localSyncVersion = 0;
   let lastCoreJson = '';
   let lastLoJson = '';
+  const pendingCoreReleases = [];
+  const pendingLoReleases = [];
+  const pendingTmReleases = [];
 
   function hasPendingWrites() {
     return coreDirty || loDirty || tmDirty || inFlightWrites > 0;
@@ -159,6 +248,7 @@
 
   function pushCoreStateToMySQL() {
     if (!hasInitialHydrated || isHydratingFromServer || !appState.currentSession) return;
+    if (pendingClickButton) pendingCoreReleases.push(acquireButtonLoading(pendingClickButton));
     clearTimeout(syncCoreTimer);
     coreDirty = true;
     syncCoreTimer = setTimeout(async () => {
@@ -174,7 +264,10 @@
         adminNumbers: appState.adminNumbers,
         settings: appState.settings,
       });
-      if (bodyStr === lastCoreJson) return;
+      if (bodyStr === lastCoreJson) {
+        flushReleaseQueue(pendingCoreReleases);
+        return;
+      }
       lastCoreJson = bodyStr;
       inFlightWrites++;
       showSyncPill('syncing');
@@ -191,12 +284,14 @@
         console.warn('MySQL core sync warning:', err.message);
       } finally {
         inFlightWrites = Math.max(0, inFlightWrites - 1);
+        flushReleaseQueue(pendingCoreReleases);
       }
     }, 350);
   }
 
   function pushLeaveOvertimeToMySQL() {
     if (!hasInitialHydrated || isHydratingFromServer || !appState.currentSession || typeof loState === 'undefined') return;
+    if (pendingClickButton) pendingLoReleases.push(acquireButtonLoading(pendingClickButton));
     clearTimeout(syncLoTimer);
     loDirty = true;
     syncLoTimer = setTimeout(async () => {
@@ -205,7 +300,10 @@
         leaveRequests: loState.leaveRequests || [],
         overtimeLogs: loState.overtimeLogs || [],
       });
-      if (bodyStr === lastLoJson) return;
+      if (bodyStr === lastLoJson) {
+        flushReleaseQueue(pendingLoReleases);
+        return;
+      }
       lastLoJson = bodyStr;
       inFlightWrites++;
       showSyncPill('syncing');
@@ -222,12 +320,14 @@
         console.warn('MySQL leave/OT sync warning:', err.message);
       } finally {
         inFlightWrites = Math.max(0, inFlightWrites - 1);
+        flushReleaseQueue(pendingLoReleases);
       }
     }, 250);
   }
 
   function pushTasksCalendarToMySQL() {
     if (!hasInitialHydrated || isHydratingFromServer || !appState.currentSession) return;
+    if (pendingClickButton) pendingTmReleases.push(acquireButtonLoading(pendingClickButton));
     clearTimeout(syncTmTimer);
     tmDirty = true;
     syncTmTimer = setTimeout(async () => {
@@ -259,6 +359,7 @@
         console.warn('MySQL tasks/calendar sync warning:', err.message);
       } finally {
         inFlightWrites = Math.max(0, inFlightWrites - 1);
+        flushReleaseQueue(pendingTmReleases);
       }
     }, 300);
   }

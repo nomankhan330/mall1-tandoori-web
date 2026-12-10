@@ -10241,6 +10241,6 @@ function toggleThemeMode() {
 })();
 </script>
 
-<script src="/js/laravel-api-bridge.js"></script>
+<script src="/js/laravel-api-bridge.js?v=3"></script>
 </body>
 </html>
