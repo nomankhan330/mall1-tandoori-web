@@ -2504,18 +2504,18 @@ html.light .main-nav-btn.main-nav-active #wa-badge-count {
 <!-- ===================================================================== -->
 <!-- CUSTOM IN-APP DATE & TIME PICKER MODAL (Replaces Native OS Wheel)     -->
 <!-- ===================================================================== -->
-<div id="m1t-datetime-modal" class="fixed inset-0 z-[180] hidden items-center justify-center bg-black/80 backdrop-blur-sm p-3 sm:p-4 overflow-y-auto">
+<div id="m1t-datetime-modal" onclick="if(event.target===this)closeCustomDatetimePicker()" class="fixed inset-0 z-[180] hidden items-center justify-center bg-black/80 backdrop-blur-sm p-3 sm:p-4 overflow-y-auto">
   <div class="glass-card rounded-3xl max-w-sm w-full p-5 border border-amber-500/35 my-auto shadow-2xl space-y-3.5">
     <div class="flex items-center justify-between border-b border-white/10 pb-2.5">
-      <h3 class="font-display text-sm sm:text-base font-extrabold text-white flex items-center gap-2">
+      <h3 id="m1t-dt-modal-title" class="font-display text-sm sm:text-base font-extrabold text-white flex items-center gap-2">
         <i class="fa-regular fa-calendar-days text-amber-400"></i> Set Deadline Date & Time
       </h3>
       <button type="button" onclick="closeCustomDatetimePicker()"
         class="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 text-slate-300 hover:text-white flex items-center justify-center cursor-pointer">&times;</button>
     </div>
 
-    <!-- Quick Presets -->
-    <div class="flex flex-wrap gap-1.5">
+    <!-- Quick Presets (Datetime / Date) -->
+    <div id="m1t-dt-presets-wrap" class="flex flex-wrap gap-1.5">
       <button type="button" onclick="applyCustomDtPreset('plus2h')" class="px-2.5 py-1 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/30 text-[10px] font-bold text-amber-300 cursor-pointer">+2 Hours</button>
       <button type="button" onclick="applyCustomDtPreset('today18')" class="px-2.5 py-1 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-[10px] font-semibold text-slate-300 cursor-pointer">Today 6 PM</button>
       <button type="button" onclick="applyCustomDtPreset('today23')" class="px-2.5 py-1 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-[10px] font-semibold text-slate-300 cursor-pointer">Tonight 11 PM</button>
@@ -2523,8 +2523,22 @@ html.light .main-nav-btn.main-nav-active #wa-badge-count {
       <button type="button" onclick="applyCustomDtPreset('tomorrow21')" class="px-2.5 py-1 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-[10px] font-semibold text-slate-300 cursor-pointer">Tomorrow 9 PM</button>
     </div>
 
+    <div id="m1t-dt-date-presets-wrap" class="hidden flex-wrap gap-1.5">
+      <button type="button" onclick="applyCustomDtPreset('today')" class="px-2.5 py-1 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/30 text-[10px] font-bold text-amber-300 cursor-pointer">Today</button>
+      <button type="button" onclick="applyCustomDtPreset('tomorrow')" class="px-2.5 py-1 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-[10px] font-semibold text-slate-300 cursor-pointer">Tomorrow</button>
+      <button type="button" onclick="applyCustomDtPreset('plus3d')" class="px-2.5 py-1 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-[10px] font-semibold text-slate-300 cursor-pointer">+3 Days</button>
+      <button type="button" onclick="applyCustomDtPreset('plus7d')" class="px-2.5 py-1 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-[10px] font-semibold text-slate-300 cursor-pointer">+1 Week</button>
+    </div>
+
+    <div id="m1t-dt-time-presets-wrap" class="hidden flex-wrap gap-1.5">
+      <button type="button" onclick="applyCustomDtPreset('t0900')" class="px-2.5 py-1 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-[10px] font-semibold text-slate-300 cursor-pointer">09:00 AM</button>
+      <button type="button" onclick="applyCustomDtPreset('t1300')" class="px-2.5 py-1 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/30 text-[10px] font-bold text-amber-300 cursor-pointer">01:00 PM</button>
+      <button type="button" onclick="applyCustomDtPreset('t1500')" class="px-2.5 py-1 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-[10px] font-semibold text-slate-300 cursor-pointer">03:00 PM</button>
+      <button type="button" onclick="applyCustomDtPreset('t1800')" class="px-2.5 py-1 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-[10px] font-semibold text-slate-300 cursor-pointer">06:00 PM</button>
+    </div>
+
     <!-- Month Calendar -->
-    <div class="p-3 rounded-2xl bg-slate-950/75 border border-white/10 space-y-2">
+    <div id="m1t-dt-calendar-wrap" class="p-3 rounded-2xl bg-slate-950/75 border border-white/10 space-y-2">
       <div class="flex items-center justify-between">
         <button type="button" onclick="shiftCustomDtMonth(-1)" class="w-7 h-7 rounded-lg bg-white/5 hover:bg-white/15 text-slate-300 flex items-center justify-center cursor-pointer">
           <i class="fa-solid fa-chevron-left text-[10px]"></i>
@@ -2541,7 +2555,7 @@ html.light .main-nav-btn.main-nav-active #wa-badge-count {
     </div>
 
     <!-- Custom 12H Time Picker -->
-    <div class="p-3 rounded-2xl bg-slate-950/75 border border-white/10 space-y-2.5">
+    <div id="m1t-dt-time-wrap" class="p-3 rounded-2xl bg-slate-950/75 border border-white/10 space-y-2.5">
       <div class="flex items-center justify-between gap-2">
         <div class="flex items-center gap-1.5">
           <button type="button" onclick="adjustCustomDtHour(-1)" class="w-7 h-8 rounded-lg bg-white/5 hover:bg-white/15 text-slate-200 font-bold cursor-pointer">-</button>
@@ -2575,8 +2589,38 @@ html.light .main-nav-btn.main-nav-active #wa-badge-count {
       <button type="button" onclick="clearCustomDatetimePicker()" class="px-3 py-2 rounded-xl bg-white/5 hover:bg-white/10 text-xs font-bold text-slate-400 cursor-pointer">Clear</button>
       <div class="flex gap-2">
         <button type="button" onclick="closeCustomDatetimePicker()" class="px-3.5 py-2 rounded-xl bg-white/5 hover:bg-white/10 text-xs font-bold text-slate-300 cursor-pointer">Cancel</button>
-        <button type="button" onclick="confirmCustomDatetimePicker()" class="px-4 py-2 rounded-xl ember-gradient text-white text-xs font-extrabold cursor-pointer">Set Deadline</button>
+        <button type="button" id="m1t-dt-confirm-btn" onclick="confirmCustomDatetimePicker()" class="px-4 py-2 rounded-xl ember-gradient text-white text-xs font-extrabold cursor-pointer">Confirm</button>
       </div>
+    </div>
+  </div>
+</div>
+
+<!-- ===================================================================== -->
+<!-- UNIVERSAL CUSTOM SELECT PICKER MODAL (Replaces ALL Native Selects)    -->
+<!-- ===================================================================== -->
+<div id="m1t-custom-select-modal" onclick="if(event.target===this)closeCustomSelectModal()" class="fixed inset-0 z-[190] hidden items-end sm:items-center justify-center bg-black/80 backdrop-blur-sm p-0 sm:p-4">
+  <div class="glass-card rounded-t-3xl sm:rounded-3xl max-w-md w-full p-5 border border-amber-500/35 shadow-2xl space-y-3 max-h-[82vh] flex flex-col">
+    <div class="flex items-center justify-between border-b border-white/10 pb-2.5 shrink-0">
+      <div class="min-w-0 pr-2">
+        <p class="text-[10px] font-bold uppercase tracking-wider text-amber-400">Select Option</p>
+        <h3 id="m1t-cs-title" class="font-display text-sm sm:text-base font-extrabold text-white truncate">Choose Option</h3>
+      </div>
+      <button type="button" onclick="closeCustomSelectModal()"
+        class="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 text-slate-300 hover:text-white flex items-center justify-center cursor-pointer shrink-0">&times;</button>
+    </div>
+
+    <div id="m1t-cs-search-wrap" class="hidden shrink-0">
+      <div class="relative">
+        <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
+        <input type="text" id="m1t-cs-search" oninput="filterCustomSelectOptions()" placeholder="Search options..."
+          class="w-full pl-8 pr-3 py-2 rounded-xl bg-slate-950 border border-white/15 text-xs text-white focus:outline-none focus:border-amber-400" />
+      </div>
+    </div>
+
+    <div id="m1t-cs-list" class="overflow-y-auto space-y-1.5 pr-0.5 flex-1"></div>
+
+    <div class="flex justify-end pt-1 border-t border-white/10 shrink-0">
+      <button type="button" onclick="closeCustomSelectModal()" class="px-4 py-2 rounded-xl bg-white/5 hover:bg-white/10 text-xs font-bold text-slate-300 cursor-pointer">Close</button>
     </div>
   </div>
 </div>
@@ -2584,25 +2628,68 @@ html.light .main-nav-btn.main-nav-active #wa-badge-count {
 <!-- ===================================================================== -->
 <!-- MODAL 3: MARK LEAVE / DAY OFF WITH AI WHATSAPP DISPATCH TO ADMINS     -->
 <!-- ===================================================================== -->
-<div id="leave-modal" class="fixed inset-0 z-[140] hidden items-center justify-center bg-black/80 backdrop-blur-sm p-4">
-  <div class="glass-card rounded-3xl max-w-md w-full p-6 border border-purple-500/35">
-    <h3 class="font-display text-lg font-extrabold text-white flex items-center gap-2">
-      <i class="fa-solid fa-calendar-xmark text-purple-400"></i> Mark Employee Leave / Day Off / Absent
-    </h3>
-    <p id="leave-modal-subtitle" class="text-xs text-slate-400 mt-1">AI Automation will format & dispatch WhatsApp update to all configured Admin numbers.</p>
+<div id="leave-modal" class="fixed inset-0 z-[140] hidden items-center justify-center bg-black/80 backdrop-blur-sm p-3 sm:p-4 overflow-y-auto">
+  <div class="glass-card rounded-3xl max-w-md w-full p-5 sm:p-6 border border-purple-500/35 my-auto shadow-2xl">
+    <div class="flex items-start justify-between gap-3">
+      <div>
+        <h3 class="font-display text-base sm:text-lg font-extrabold text-white flex items-center gap-2">
+          <i class="fa-solid fa-calendar-xmark text-purple-400"></i> Mark Employee Leave / Day Off / Absent
+        </h3>
+        <p id="leave-modal-subtitle" class="text-xs text-slate-400 mt-1">AI Automation will format & dispatch WhatsApp update to all configured Admin numbers.</p>
+      </div>
+      <button type="button" onclick="closeLeaveModal()"
+        class="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 text-slate-300 hover:text-white flex items-center justify-center cursor-pointer shrink-0">&times;</button>
+    </div>
 
     <form onsubmit="confirmMarkLeave(event)" class="mt-4 space-y-4">
       <input type="hidden" id="leave-emp-uuid" />
+      <input type="hidden" id="leave-type-select" value="Day Off (Weekly / Scheduled Off)" />
+
       <div>
-        <label class="block text-xs font-semibold text-slate-300 mb-1.5">Leave / Day Off / Absent Status</label>
-        <select id="leave-type-select"
-          class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-white/15 text-xs text-white focus:outline-none focus:border-purple-400">
-          <option value="Day Off (Weekly / Scheduled Off)">Day Off (Weekly / Scheduled Off)</option>
-          <option value="Sick / Medical Leave">Sick / Medical Leave</option>
-          <option value="Casual / Personal Leave">Casual / Personal Leave</option>
-          <option value="Emergency Family Leave">Emergency Family Leave</option>
-          <option value="Absent (Uninformed Absence)">Absent (Uninformed Absence)</option>
-        </select>
+        <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-300 mb-2">
+          Leave / Day Off / Absent Status
+        </label>
+        <div id="leave-type-cards" class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+          <button type="button" data-leave="Day Off (Weekly / Scheduled Off)" onclick="selectLeaveTypeOption('Day Off (Weekly / Scheduled Off)')"
+            class="leave-type-card p-2.5 rounded-2xl border border-white/15 bg-slate-950/80 text-left flex items-center gap-2.5 cursor-pointer transition">
+            <span class="w-7 h-7 rounded-xl bg-purple-500/15 text-purple-400 flex items-center justify-center shrink-0 text-xs">
+              <i class="fa-solid fa-calendar-day"></i>
+            </span>
+            <span class="text-[11px] font-bold text-white leading-tight">Day Off (Weekly Off)</span>
+          </button>
+
+          <button type="button" data-leave="Sick / Medical Leave" onclick="selectLeaveTypeOption('Sick / Medical Leave')"
+            class="leave-type-card p-2.5 rounded-2xl border border-white/15 bg-slate-950/80 text-left flex items-center gap-2.5 cursor-pointer transition">
+            <span class="w-7 h-7 rounded-xl bg-sky-500/15 text-sky-400 flex items-center justify-center shrink-0 text-xs">
+              <i class="fa-solid fa-notes-medical"></i>
+            </span>
+            <span class="text-[11px] font-bold text-white leading-tight">Sick / Medical Leave</span>
+          </button>
+
+          <button type="button" data-leave="Casual / Personal Leave" onclick="selectLeaveTypeOption('Casual / Personal Leave')"
+            class="leave-type-card p-2.5 rounded-2xl border border-white/15 bg-slate-950/80 text-left flex items-center gap-2.5 cursor-pointer transition">
+            <span class="w-7 h-7 rounded-xl bg-amber-500/15 text-amber-400 flex items-center justify-center shrink-0 text-xs">
+              <i class="fa-solid fa-umbrella-beach"></i>
+            </span>
+            <span class="text-[11px] font-bold text-white leading-tight">Casual / Personal Leave</span>
+          </button>
+
+          <button type="button" data-leave="Emergency Family Leave" onclick="selectLeaveTypeOption('Emergency Family Leave')"
+            class="leave-type-card p-2.5 rounded-2xl border border-white/15 bg-slate-950/80 text-left flex items-center gap-2.5 cursor-pointer transition">
+            <span class="w-7 h-7 rounded-xl bg-orange-500/15 text-orange-400 flex items-center justify-center shrink-0 text-xs">
+              <i class="fa-solid fa-triangle-exclamation"></i>
+            </span>
+            <span class="text-[11px] font-bold text-white leading-tight">Emergency Family Leave</span>
+          </button>
+
+          <button type="button" data-leave="Absent (Uninformed Absence)" onclick="selectLeaveTypeOption('Absent (Uninformed Absence)')"
+            class="leave-type-card sm:col-span-2 p-2.5 rounded-2xl border border-rose-500/30 bg-rose-500/10 text-left flex items-center gap-2.5 cursor-pointer transition">
+            <span class="w-7 h-7 rounded-xl bg-rose-500/20 text-rose-400 flex items-center justify-center shrink-0 text-xs">
+              <i class="fa-solid fa-user-xmark"></i>
+            </span>
+            <span class="text-[11px] font-bold text-rose-300 leading-tight">Absent (Uninformed Absence)</span>
+          </button>
+        </div>
       </div>
 
       <div>
@@ -2611,7 +2698,7 @@ html.light .main-nav-btn.main-nav-active #wa-badge-count {
           class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-white/15 text-xs text-white focus:outline-none focus:border-purple-400" />
       </div>
 
-      <div class="flex justify-end gap-2 pt-2">
+      <div class="flex justify-end gap-2 pt-1">
         <button type="button" onclick="closeLeaveModal()" class="px-4 py-2 rounded-xl bg-white/5 text-xs font-bold text-slate-300 cursor-pointer">Cancel</button>
         <button type="submit" class="px-5 py-2 rounded-xl wa-gradient text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer">
           <i class="fa-brands fa-whatsapp"></i> Save & Alert Admin WhatsApp
@@ -4569,6 +4656,25 @@ function toggleCustomOutReason(val) {
   else wrap.classList.add('hidden');
 }
 
+function selectLeaveTypeOption(val) {
+  const hiddenEl = document.getElementById('leave-type-select');
+  if (hiddenEl) hiddenEl.value = val;
+
+  document.querySelectorAll('.leave-type-card').forEach(card => {
+    const active = card.dataset.leave === val;
+    const isAbsentCard = (card.dataset.leave || '').startsWith('Absent');
+    card.classList.remove(
+      'bg-purple-600', 'bg-rose-600', 'border-purple-500', 'border-rose-500',
+      'shadow-lg', 'bg-slate-950/80', 'bg-rose-500/10', 'border-white/15', 'border-rose-500/30'
+    );
+    if (active) {
+      card.classList.add(isAbsentCard ? 'bg-rose-600' : 'bg-purple-600', isAbsentCard ? 'border-rose-500' : 'border-purple-500', 'shadow-lg');
+    } else {
+      card.classList.add(isAbsentCard ? 'bg-rose-500/10' : 'bg-slate-950/80', isAbsentCard ? 'border-rose-500/30' : 'border-white/15');
+    }
+  });
+}
+
 function openLeaveModal(uuid) {
   if (!canPerformAttendanceAction()) return;
   const emp = appState.employees.find(e => e.uuid === uuid);
@@ -4579,6 +4685,9 @@ function openLeaveModal(uuid) {
     return;
   }
   document.getElementById('leave-emp-uuid').value = uuid;
+  const noteInput = document.getElementById('leave-note-input');
+  if (noteInput) noteInput.value = '';
+  selectLeaveTypeOption('Day Off (Weekly / Scheduled Off)');
   document.getElementById('leave-modal-subtitle').textContent = `Marking Day Off / Leave / Absent for ${emp.name} (${emp.empId}) — Auto-notifies all Admin numbers`;
   document.getElementById('leave-modal').classList.remove('hidden');
   document.getElementById('leave-modal').classList.add('flex');
@@ -7365,10 +7474,14 @@ function populateTaskManagerDropdowns() {
   }
 }
 
-// Custom Branded Date & Time Picker State (Replaces native Android OS picker)
+// Custom Branded Date / Time / Datetime & Select Picker Controllers
+// Replaces ALL native Android OS wheels and radio dialogs across the portal
 const customDtState = {
+  mode: 'datetime', // 'datetime' | 'date' | 'time'
   targetInputId: 'tm-deadline',
   targetLabelId: 'tm-deadline-label',
+  minDate: '',
+  maxDate: '',
   viewYear: 2026,
   viewMonth: 11,
   selectedDate: '', // YYYY-MM-DD
@@ -7376,6 +7489,18 @@ const customDtState = {
   minute: 0,
   ampm: 'PM',
 };
+
+function formatDateOnlyDisplay(datePart) {
+  if (!datePart) return 'Select Date...';
+  const [y, m, d] = datePart.split('-').map(Number);
+  if (!y || !m || !d) return datePart;
+  const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  return `${String(d).padStart(2, '0')} ${months[m - 1] || ''} ${y}`;
+}
+
+function formatTimeOnlyDisplay(h12, minute, ampm) {
+  return `${String(h12).padStart(2, '0')}:${String(minute).padStart(2, '0')} ${ampm}`;
+}
 
 function formatDeadlineDisplay(isoVal) {
   if (!isoVal || !isoVal.includes('T')) return 'Select Date & Time...';
@@ -7417,13 +7542,49 @@ function setTmDeadlineValue(isoVal) {
 }
 
 function buildCustomDtIso() {
-  if (!customDtState.selectedDate) return '';
   let h24 = customDtState.hour12 % 12;
   if (customDtState.ampm === 'PM') h24 += 12;
-  return `${customDtState.selectedDate}T${String(h24).padStart(2, '0')}:${String(customDtState.minute).padStart(2, '0')}`;
+  const timeStr = `${String(h24).padStart(2, '0')}:${String(customDtState.minute).padStart(2, '0')}`;
+  if (customDtState.mode === 'time') return timeStr;
+  if (customDtState.mode === 'date') return customDtState.selectedDate || '';
+  if (!customDtState.selectedDate) return '';
+  return `${customDtState.selectedDate}T${timeStr}`;
 }
 
 function renderCustomDtCalendarAndTime() {
+  const titleEl = document.getElementById('m1t-dt-modal-title');
+  const dtPresets = document.getElementById('m1t-dt-presets-wrap');
+  const datePresets = document.getElementById('m1t-dt-date-presets-wrap');
+  const timePresets = document.getElementById('m1t-dt-time-presets-wrap');
+  const calWrap = document.getElementById('m1t-dt-calendar-wrap');
+  const timeWrap = document.getElementById('m1t-dt-time-wrap');
+  const confirmBtn = document.getElementById('m1t-dt-confirm-btn');
+
+  if (dtPresets) dtPresets.classList.toggle('hidden', customDtState.mode !== 'datetime');
+  if (datePresets) {
+    datePresets.classList.toggle('hidden', customDtState.mode !== 'date');
+    datePresets.classList.toggle('flex', customDtState.mode === 'date');
+  }
+  if (timePresets) {
+    timePresets.classList.toggle('hidden', customDtState.mode !== 'time');
+    timePresets.classList.toggle('flex', customDtState.mode === 'time');
+  }
+  if (calWrap) calWrap.classList.toggle('hidden', customDtState.mode === 'time');
+  if (timeWrap) timeWrap.classList.toggle('hidden', customDtState.mode === 'date');
+
+  if (titleEl) {
+    titleEl.innerHTML = customDtState.mode === 'date'
+      ? '<i class="fa-regular fa-calendar-days text-amber-400"></i> Select Date'
+      : (customDtState.mode === 'time'
+        ? '<i class="fa-regular fa-clock text-amber-400"></i> Select Duty Time'
+        : '<i class="fa-regular fa-calendar-days text-amber-400"></i> Set Deadline Date & Time');
+  }
+  if (confirmBtn) {
+    confirmBtn.textContent = customDtState.mode === 'date'
+      ? 'Set Date'
+      : (customDtState.mode === 'time' ? 'Set Time' : 'Set Deadline');
+  }
+
   const monthsFull = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
   const monthTitle = document.getElementById('m1t-dt-month-title');
   const daysGrid = document.getElementById('m1t-dt-days');
@@ -7432,7 +7593,7 @@ function renderCustomDtCalendarAndTime() {
   const pktNow = new Date(new Date().toLocaleString('en-US', { timeZone: 'Asia/Karachi' }));
   const todayStr = `${pktNow.getFullYear()}-${String(pktNow.getMonth() + 1).padStart(2, '0')}-${String(pktNow.getDate()).padStart(2, '0')}`;
 
-  if (daysGrid) {
+  if (daysGrid && customDtState.mode !== 'time') {
     const firstDow = new Date(customDtState.viewYear, customDtState.viewMonth, 1).getDay();
     const totalDays = new Date(customDtState.viewYear, customDtState.viewMonth + 1, 0).getDate();
     let html = '';
@@ -7443,12 +7604,15 @@ function renderCustomDtCalendarAndTime() {
       const dateStr = `${customDtState.viewYear}-${String(customDtState.viewMonth + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
       const isSelected = dateStr === customDtState.selectedDate;
       const isToday = dateStr === todayStr;
-      const cls = isSelected
-        ? 'ember-gradient text-white font-extrabold shadow-md'
-        : (isToday
-          ? 'bg-amber-500/20 border border-amber-400/50 text-amber-300 font-bold'
-          : 'bg-white/5 hover:bg-white/15 text-slate-200 font-semibold');
-      html += `<button type="button" onclick="selectCustomDtDate('${dateStr}')" class="h-8 rounded-lg text-[11px] cursor-pointer transition ${cls}">${day}</button>`;
+      const outOfRange = (customDtState.minDate && dateStr < customDtState.minDate) || (customDtState.maxDate && dateStr > customDtState.maxDate);
+      const cls = outOfRange
+        ? 'bg-white/[0.02] text-slate-600 opacity-40 cursor-not-allowed'
+        : (isSelected
+          ? 'ember-gradient text-white font-extrabold shadow-md cursor-pointer'
+          : (isToday
+            ? 'bg-amber-500/20 border border-amber-400/50 text-amber-300 font-bold cursor-pointer'
+            : 'bg-white/5 hover:bg-white/15 text-slate-200 font-semibold cursor-pointer'));
+      html += `<button type="button" ${outOfRange ? 'disabled' : `onclick="selectCustomDtDate('${dateStr}')"`} class="h-8 rounded-lg text-[11px] transition ${cls}">${day}</button>`;
     }
     daysGrid.innerHTML = html;
   }
@@ -7472,34 +7636,56 @@ function renderCustomDtCalendarAndTime() {
       : 'px-2.5 py-1.5 rounded-lg text-[11px] font-extrabold text-slate-400 cursor-pointer';
   }
   if (prevEl) {
-    prevEl.textContent = formatDeadlineDisplay(buildCustomDtIso());
+    if (customDtState.mode === 'date') {
+      prevEl.textContent = formatDateOnlyDisplay(customDtState.selectedDate);
+    } else if (customDtState.mode === 'time') {
+      prevEl.textContent = `${formatTimeOnlyDisplay(customDtState.hour12, customDtState.minute, customDtState.ampm)} PKT`;
+    } else {
+      prevEl.textContent = formatDeadlineDisplay(buildCustomDtIso());
+    }
   }
 }
 
-function openCustomDatetimePicker(inputId = 'tm-deadline', labelId = 'tm-deadline-label') {
-  customDtState.targetInputId = inputId;
-  customDtState.targetLabelId = labelId;
-  const rawVal = document.getElementById(inputId)?.value || getDefaultDeadlineIso();
-  const [datePart, timePart] = rawVal.includes('T') ? rawVal.split('T') : [rawVal, '17:00'];
-  const [y, m, d] = (datePart || '').split('-').map(Number);
-  const [hh, mm] = (timePart || '17:00').split(':').map(Number);
+function openCustomDatetimePicker(inputId = 'tm-deadline', labelId = 'tm-deadline-label', mode = 'datetime') {
+  const inputEl = typeof inputId === 'string' ? document.getElementById(inputId) : inputId;
+  customDtState.mode = mode || 'datetime';
+  customDtState.targetInputId = inputEl ? inputEl.id : inputId;
+  customDtState.targetLabelId = labelId || '';
+  customDtState.minDate = (inputEl && inputEl.min) ? inputEl.min.split('T')[0] : '';
+  customDtState.maxDate = (inputEl && inputEl.max) ? inputEl.max.split('T')[0] : '';
 
-  if (y && m && d) {
-    customDtState.viewYear = y;
-    customDtState.viewMonth = m - 1;
-    customDtState.selectedDate = `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+  const rawVal = (inputEl && inputEl.value)
+    ? inputEl.value
+    : (customDtState.mode === 'time' ? '13:00' : getDefaultDeadlineIso());
+
+  if (customDtState.mode === 'time') {
+    const [hh, mm] = rawVal.split(':').map(Number);
+    const h24 = isNaN(hh) ? 13 : hh;
+    customDtState.ampm = h24 >= 12 ? 'PM' : 'AM';
+    customDtState.hour12 = h24 % 12 || 12;
+    customDtState.minute = isNaN(mm) ? 0 : mm;
   } else {
-    const def = getDefaultDeadlineIso().split('T')[0];
-    const [dy, dm] = def.split('-').map(Number);
-    customDtState.viewYear = dy;
-    customDtState.viewMonth = dm - 1;
-    customDtState.selectedDate = def;
-  }
+    const [datePart, timePart] = rawVal.includes('T') ? rawVal.split('T') : [rawVal, '17:00'];
+    const [y, m, d] = (datePart || '').split('-').map(Number);
+    const [hh, mm] = (timePart || '17:00').split(':').map(Number);
 
-  const h24 = isNaN(hh) ? 17 : hh;
-  customDtState.ampm = h24 >= 12 ? 'PM' : 'AM';
-  customDtState.hour12 = h24 % 12 || 12;
-  customDtState.minute = isNaN(mm) ? 0 : mm;
+    if (y && m && d) {
+      customDtState.viewYear = y;
+      customDtState.viewMonth = m - 1;
+      customDtState.selectedDate = `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+    } else {
+      const def = getDefaultDeadlineIso().split('T')[0];
+      const [dy, dm] = def.split('-').map(Number);
+      customDtState.viewYear = dy;
+      customDtState.viewMonth = dm - 1;
+      customDtState.selectedDate = def;
+    }
+
+    const h24 = isNaN(hh) ? 17 : hh;
+    customDtState.ampm = h24 >= 12 ? 'PM' : 'AM';
+    customDtState.hour12 = h24 % 12 || 12;
+    customDtState.minute = isNaN(mm) ? 0 : mm;
+  }
 
   renderCustomDtCalendarAndTime();
   const modal = document.getElementById('m1t-datetime-modal');
@@ -7507,6 +7693,14 @@ function openCustomDatetimePicker(inputId = 'tm-deadline', labelId = 'tm-deadlin
     modal.classList.remove('hidden');
     modal.classList.add('flex');
   }
+}
+
+function openCustomDatePicker(inputElOrId) {
+  openCustomDatetimePicker(inputElOrId, '', 'date');
+}
+
+function openCustomTimePicker(inputElOrId) {
+  openCustomDatetimePicker(inputElOrId, '', 'time');
 }
 
 function closeCustomDatetimePicker() {
@@ -7519,18 +7713,25 @@ function closeCustomDatetimePicker() {
 
 function clearCustomDatetimePicker() {
   const input = document.getElementById(customDtState.targetInputId);
-  const label = document.getElementById(customDtState.targetLabelId);
-  if (input) input.value = '';
+  const label = customDtState.targetLabelId ? document.getElementById(customDtState.targetLabelId) : null;
+  if (input) {
+    input.value = '';
+    input.dispatchEvent(new Event('change', { bubbles: true }));
+  }
   if (label) label.textContent = 'Select Date & Time...';
   closeCustomDatetimePicker();
 }
 
 function confirmCustomDatetimePicker() {
-  const iso = buildCustomDtIso();
+  const val = buildCustomDtIso();
   const input = document.getElementById(customDtState.targetInputId);
-  const label = document.getElementById(customDtState.targetLabelId);
-  if (input) input.value = iso;
-  if (label) label.textContent = formatDeadlineDisplay(iso);
+  const label = customDtState.targetLabelId ? document.getElementById(customDtState.targetLabelId) : null;
+  if (input) {
+    input.value = val;
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    input.dispatchEvent(new Event('change', { bubbles: true }));
+  }
+  if (label) label.textContent = formatDeadlineDisplay(val);
   closeCustomDatetimePicker();
 }
 
@@ -7577,7 +7778,25 @@ function setCustomDtAmPm(val) {
 
 function applyCustomDtPreset(preset) {
   const pktNow = new Date(new Date().toLocaleString('en-US', { timeZone: 'Asia/Karachi' }));
-  if (preset === 'plus2h') {
+  if (preset === 't0900' || preset === 't1300' || preset === 't1500' || preset === 't1800') {
+    const hMap = { t0900: 9, t1300: 13, t1500: 15, t1800: 18 };
+    const h24 = hMap[preset] || 13;
+    customDtState.ampm = h24 >= 12 ? 'PM' : 'AM';
+    customDtState.hour12 = h24 % 12 || 12;
+    customDtState.minute = 0;
+    renderCustomDtCalendarAndTime();
+    return;
+  }
+
+  if (preset === 'today') {
+    // keep today
+  } else if (preset === 'tomorrow') {
+    pktNow.setDate(pktNow.getDate() + 1);
+  } else if (preset === 'plus3d') {
+    pktNow.setDate(pktNow.getDate() + 3);
+  } else if (preset === 'plus7d') {
+    pktNow.setDate(pktNow.getDate() + 7);
+  } else if (preset === 'plus2h') {
     pktNow.setHours(pktNow.getHours() + 2);
   } else if (preset === 'today18') {
     pktNow.setHours(18, 0, 0, 0);
@@ -7593,15 +7812,151 @@ function applyCustomDtPreset(preset) {
   const y = pktNow.getFullYear();
   const m = pktNow.getMonth();
   const d = pktNow.getDate();
+  const cand = `${y}-${String(m + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
   customDtState.viewYear = y;
   customDtState.viewMonth = m;
-  customDtState.selectedDate = `${y}-${String(m + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
-  const h24 = pktNow.getHours();
-  customDtState.ampm = h24 >= 12 ? 'PM' : 'AM';
-  customDtState.hour12 = h24 % 12 || 12;
-  customDtState.minute = preset === 'plus2h' ? Math.floor(pktNow.getMinutes() / 5) * 5 : 0;
+  customDtState.selectedDate = (customDtState.minDate && cand < customDtState.minDate) ? customDtState.minDate : cand;
+  if (customDtState.mode === 'datetime') {
+    const h24 = pktNow.getHours();
+    customDtState.ampm = h24 >= 12 ? 'PM' : 'AM';
+    customDtState.hour12 = h24 % 12 || 12;
+    customDtState.minute = preset === 'plus2h' ? Math.floor(pktNow.getMinutes() / 5) * 5 : 0;
+  }
   renderCustomDtCalendarAndTime();
 }
+
+// Universal Custom Select Controller (Replaces Android Native Select Dialogs)
+let activeCustomSelectEl = null;
+
+function resolveSelectFieldTitle(sel) {
+  const wrap = sel.closest('div');
+  const lbl = (sel.id ? document.querySelector(`label[for="${sel.id}"]`) : null)
+    || (wrap ? wrap.querySelector('label') : null);
+  if (lbl && lbl.textContent) return lbl.textContent.replace(/\s+/g, ' ').trim();
+  return sel.getAttribute('aria-label') || sel.title || 'Select Option';
+}
+
+let activeCustomSelectFiltered = [];
+
+function renderCustomSelectOptionsList(query = '') {
+  const listEl = document.getElementById('m1t-cs-list');
+  if (!listEl || !activeCustomSelectEl) return;
+  const q = query.trim().toLowerCase();
+  const curVal = activeCustomSelectEl.value;
+  const opts = [...activeCustomSelectEl.options];
+  activeCustomSelectFiltered = opts.filter(o => !q || (o.textContent || '').toLowerCase().includes(q));
+
+  if (activeCustomSelectFiltered.length === 0) {
+    listEl.innerHTML = `<div class="p-4 text-center text-xs text-slate-400">No matching option found.</div>`;
+    return;
+  }
+
+  listEl.innerHTML = activeCustomSelectFiltered.map((opt, idx) => {
+    const selected = opt.value === curVal;
+    const isDisabled = !!opt.disabled;
+    const safeLabel = (opt.textContent || opt.value || '').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    const cls = isDisabled
+      ? 'opacity-40 cursor-not-allowed bg-white/[0.02] border-white/5 text-slate-500'
+      : (selected
+        ? 'ember-gradient border-amber-400 text-white shadow-md cursor-pointer'
+        : 'bg-slate-950/75 hover:bg-white/10 border-white/10 text-slate-200 cursor-pointer');
+    return `
+      <button type="button" ${isDisabled ? 'disabled' : `onclick="chooseCustomSelectByIndex(${idx})"`}
+        class="w-full px-3.5 py-2.5 rounded-2xl border text-left text-xs font-bold flex items-center justify-between gap-2 transition ${cls}">
+        <span class="leading-snug">${safeLabel}</span>
+        ${selected ? '<i class="fa-solid fa-circle-check text-white shrink-0"></i>' : '<i class="fa-regular fa-circle text-slate-500 shrink-0 text-[11px]"></i>'}
+      </button>
+    `;
+  }).join('');
+}
+
+function chooseCustomSelectByIndex(idx) {
+  const opt = activeCustomSelectFiltered[idx];
+  if (opt) chooseCustomSelectOption(opt.value);
+}
+
+function openCustomSelectModal(sel) {
+  if (!sel || sel.disabled || sel.multiple) return;
+  activeCustomSelectEl = sel;
+  const titleEl = document.getElementById('m1t-cs-title');
+  const searchWrap = document.getElementById('m1t-cs-search-wrap');
+  const searchInput = document.getElementById('m1t-cs-search');
+
+  if (titleEl) titleEl.textContent = resolveSelectFieldTitle(sel);
+  const showSearch = sel.options.length > 6;
+  if (searchWrap) searchWrap.classList.toggle('hidden', !showSearch);
+  if (searchInput) searchInput.value = '';
+
+  renderCustomSelectOptionsList('');
+  const modal = document.getElementById('m1t-custom-select-modal');
+  if (modal) {
+    modal.classList.remove('hidden');
+    modal.classList.add('flex');
+  }
+}
+
+function filterCustomSelectOptions() {
+  const q = document.getElementById('m1t-cs-search')?.value || '';
+  renderCustomSelectOptionsList(q);
+}
+
+function chooseCustomSelectOption(val) {
+  if (activeCustomSelectEl) {
+    const prev = activeCustomSelectEl.value;
+    activeCustomSelectEl.value = val;
+    if (prev !== val || activeCustomSelectEl.hasAttribute('onchange')) {
+      activeCustomSelectEl.dispatchEvent(new Event('change', { bubbles: true }));
+    }
+  }
+  closeCustomSelectModal();
+}
+
+function closeCustomSelectModal() {
+  const modal = document.getElementById('m1t-custom-select-modal');
+  if (modal) {
+    modal.classList.add('hidden');
+    modal.classList.remove('flex');
+  }
+  activeCustomSelectEl = null;
+}
+
+(function bindGlobalCustomPickerInterceptors() {
+  function getInterceptTarget(e) {
+    const t = e.target;
+    if (!t || !(t instanceof HTMLElement)) return null;
+    if (t.tagName === 'SELECT' && !t.disabled && !t.multiple) return { kind: 'select', el: t };
+    if (t.tagName === 'INPUT' && !t.disabled && !t.readOnly) {
+      if (t.type === 'date') return { kind: 'date', el: t };
+      if (t.type === 'time') return { kind: 'time', el: t };
+    }
+    return null;
+  }
+
+  document.addEventListener('mousedown', (e) => {
+    if (getInterceptTarget(e)) e.preventDefault();
+  }, true);
+
+  document.addEventListener('click', (e) => {
+    const hit = getInterceptTarget(e);
+    if (!hit) return;
+    e.preventDefault();
+    e.stopPropagation();
+    try { hit.el.blur(); } catch (err) {}
+    if (hit.kind === 'select') openCustomSelectModal(hit.el);
+    else if (hit.kind === 'date') openCustomDatePicker(hit.el);
+    else if (hit.kind === 'time') openCustomTimePicker(hit.el);
+  }, true);
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key !== ' ' && e.key !== 'Enter' && e.key !== 'ArrowDown') return;
+    const hit = getInterceptTarget(e);
+    if (!hit) return;
+    e.preventDefault();
+    if (hit.kind === 'select') openCustomSelectModal(hit.el);
+    else if (hit.kind === 'date') openCustomDatePicker(hit.el);
+    else if (hit.kind === 'time') openCustomTimePicker(hit.el);
+  }, true);
+})();
 
 function handleSaveTaskItem(e) {
   e.preventDefault();
@@ -9244,17 +9599,7 @@ function calculateInclusiveDays(fromStr, toStr, leaveType) {
 }
 
 function openLoDatePicker(inputId) {
-  const el = document.getElementById(inputId);
-  if (!el) return;
-  try {
-    if (typeof el.showPicker === 'function') {
-      el.showPicker();
-    } else {
-      el.focus();
-    }
-  } catch (e) {
-    el.focus();
-  }
+  openCustomDatePicker(inputId);
 }
 
 function syncLeaveDateRange(changedSide) {
