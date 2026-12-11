@@ -1759,8 +1759,13 @@ html.light .main-nav-btn.main-nav-active #wa-badge-count {
           </div>
           <div>
             <label class="block text-[11px] text-slate-300 mb-1">Deadline (Date & Time)</label>
-            <input type="datetime-local" id="tm-deadline" required
-              class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-white/10 text-white" />
+            <input type="hidden" id="tm-deadline" />
+            <button type="button" id="tm-deadline-trigger"
+              onclick="openCustomDatetimePicker('tm-deadline', 'tm-deadline-label')"
+              class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-white/15 hover:border-amber-400/60 text-left flex items-center justify-between gap-2 cursor-pointer transition">
+              <span id="tm-deadline-label" class="text-white font-semibold truncate">Select Date & Time...</span>
+              <i class="fa-regular fa-calendar-days text-amber-400 shrink-0"></i>
+            </button>
           </div>
         </div>
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs pt-1">
@@ -2348,26 +2353,77 @@ html.light .main-nav-btn.main-nav-active #wa-badge-count {
 <!-- ===================================================================== -->
 <!-- MODAL 2: MARK OUT / BREAK WITH REASON & VOICE ANNOUNCEMENT            -->
 <!-- ===================================================================== -->
-<div id="out-reason-modal" class="fixed inset-0 z-[140] hidden items-center justify-center bg-black/80 backdrop-blur-sm p-4">
-  <div class="glass-card rounded-3xl max-w-md w-full p-6 border border-orange-500/35">
-    <h3 class="font-display text-lg font-extrabold text-white flex items-center gap-2">
-      <i class="fa-solid fa-person-walking-arrow-right text-orange-400"></i> Mark Staff Out / Break / Off Duty
-    </h3>
-    <p id="out-modal-subtitle" class="text-xs text-slate-400 mt-1">Select departure reason to start live timer & voice announcement.</p>
+<div id="out-reason-modal" class="fixed inset-0 z-[140] hidden items-center justify-center bg-black/80 backdrop-blur-sm p-3 sm:p-4 overflow-y-auto">
+  <div class="glass-card rounded-3xl max-w-md w-full p-5 sm:p-6 border border-orange-500/35 my-auto shadow-2xl">
+    <div class="flex items-start justify-between gap-3">
+      <div>
+        <h3 class="font-display text-base sm:text-lg font-extrabold text-white flex items-center gap-2">
+          <i class="fa-solid fa-person-walking-arrow-right text-orange-400"></i> Mark Staff Out / Break / Off Duty
+        </h3>
+        <p id="out-modal-subtitle" class="text-xs text-slate-400 mt-1">Select departure reason to start live timer & voice announcement.</p>
+      </div>
+      <button type="button" onclick="closeOutModal()"
+        class="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 text-slate-300 hover:text-white flex items-center justify-center cursor-pointer shrink-0">&times;</button>
+    </div>
 
     <form onsubmit="confirmMarkOut(event)" class="mt-4 space-y-4">
       <input type="hidden" id="out-emp-uuid" />
+      <input type="hidden" id="out-reason-select" value="Meal / Tea Break" />
+      <input type="hidden" id="out-countdown-mins" value="30" />
+
       <div>
-        <label class="block text-xs font-semibold text-slate-300 mb-1.5">Departure / Break / Off Duty Reason</label>
-        <select id="out-reason-select" onchange="toggleCustomOutReason(this.value)"
-          class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-white/15 text-xs text-white focus:outline-none focus:border-orange-400">
-          <option value="Meal / Tea Break">Meal / Tea Break</option>
-          <option value="Namaz / Prayer Break">Namaz / Prayer Break</option>
-          <option value="Market / Kitchen Supply Run">Market / Kitchen Supply Run</option>
-          <option value="Personal Urgent Work">Personal Urgent Work</option>
-          <option value="Off Duty (Shift Completed)">Off Duty (Shift Completed)</option>
-          <option value="CUSTOM">Other Custom Reason...</option>
-        </select>
+        <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-300 mb-2">
+          Departure / Break / Off Duty Reason
+        </label>
+        <div id="out-reason-cards" class="grid grid-cols-2 gap-2">
+          <button type="button" data-reason="Meal / Tea Break" onclick="selectOutReason('Meal / Tea Break')"
+            class="out-reason-card p-2.5 rounded-2xl border border-white/15 bg-slate-950/80 text-left flex items-center gap-2 cursor-pointer transition">
+            <span class="w-7 h-7 rounded-xl bg-amber-500/15 text-amber-400 flex items-center justify-center shrink-0 text-xs">
+              <i class="fa-solid fa-utensils"></i>
+            </span>
+            <span class="text-[11px] font-bold text-white leading-tight">Meal / Tea Break</span>
+          </button>
+
+          <button type="button" data-reason="Namaz / Prayer Break" onclick="selectOutReason('Namaz / Prayer Break')"
+            class="out-reason-card p-2.5 rounded-2xl border border-white/15 bg-slate-950/80 text-left flex items-center gap-2 cursor-pointer transition">
+            <span class="w-7 h-7 rounded-xl bg-sky-500/15 text-sky-400 flex items-center justify-center shrink-0 text-xs">
+              <i class="fa-solid fa-mosque"></i>
+            </span>
+            <span class="text-[11px] font-bold text-white leading-tight">Namaz / Prayer Break</span>
+          </button>
+
+          <button type="button" data-reason="Market / Kitchen Supply Run" onclick="selectOutReason('Market / Kitchen Supply Run')"
+            class="out-reason-card p-2.5 rounded-2xl border border-white/15 bg-slate-950/80 text-left flex items-center gap-2 cursor-pointer transition">
+            <span class="w-7 h-7 rounded-xl bg-purple-500/15 text-purple-400 flex items-center justify-center shrink-0 text-xs">
+              <i class="fa-solid fa-cart-shopping"></i>
+            </span>
+            <span class="text-[11px] font-bold text-white leading-tight">Market / Supply Run</span>
+          </button>
+
+          <button type="button" data-reason="Personal Urgent Work" onclick="selectOutReason('Personal Urgent Work')"
+            class="out-reason-card p-2.5 rounded-2xl border border-white/15 bg-slate-950/80 text-left flex items-center gap-2 cursor-pointer transition">
+            <span class="w-7 h-7 rounded-xl bg-orange-500/15 text-orange-400 flex items-center justify-center shrink-0 text-xs">
+              <i class="fa-solid fa-bolt"></i>
+            </span>
+            <span class="text-[11px] font-bold text-white leading-tight">Personal Work</span>
+          </button>
+
+          <button type="button" data-reason="Off Duty (Shift Completed)" onclick="selectOutReason('Off Duty (Shift Completed)')"
+            class="out-reason-card p-2.5 rounded-2xl border border-emerald-500/30 bg-emerald-500/10 text-left flex items-center gap-2 cursor-pointer transition">
+            <span class="w-7 h-7 rounded-xl bg-emerald-500/20 text-emerald-400 flex items-center justify-center shrink-0 text-xs">
+              <i class="fa-solid fa-flag-checkered"></i>
+            </span>
+            <span class="text-[11px] font-bold text-emerald-300 leading-tight">Off Duty (Shift Done)</span>
+          </button>
+
+          <button type="button" data-reason="CUSTOM" onclick="selectOutReason('CUSTOM')"
+            class="out-reason-card p-2.5 rounded-2xl border border-white/15 bg-slate-950/80 text-left flex items-center gap-2 cursor-pointer transition">
+            <span class="w-7 h-7 rounded-xl bg-white/10 text-slate-300 flex items-center justify-center shrink-0 text-xs">
+              <i class="fa-solid fa-pen"></i>
+            </span>
+            <span class="text-[11px] font-bold text-white leading-tight">Other Custom...</span>
+          </button>
+        </div>
       </div>
 
       <div id="out-custom-reason-wrap" class="hidden">
@@ -2376,17 +2432,52 @@ html.light .main-nav-btn.main-nav-active #wa-badge-count {
           class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-white/15 text-xs text-white focus:outline-none focus:border-orange-400" />
       </div>
 
-      <div>
-        <label class="block text-xs font-semibold text-orange-300 mb-1">Break / Out Countdown Timer (Duration)</label>
-        <select id="out-countdown-mins"
-          class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-orange-500/35 text-xs font-bold text-orange-200 focus:outline-none focus:border-orange-400">
-          <option value="15">00h 15m 00s (Short Tea / Prayer Break)</option>
-          <option value="30" selected>00h 30m 00s (Standard Meal / Break)</option>
-          <option value="45">00h 45m 00s (Extended Break)</option>
-          <option value="60">01h 00m 00s (1 Hour Market / Personal)</option>
-          <option value="80">01h 20m 00s (Extended Field Run)</option>
-          <option value="90">01h 30m 00s (Special Duty Run)</option>
-        </select>
+      <div id="out-countdown-wrap" class="space-y-2">
+        <div class="flex items-center justify-between">
+          <label class="text-[11px] font-bold uppercase tracking-wider text-orange-300">
+            Break / Out Countdown Timer
+          </label>
+          <span id="out-duration-badge" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-orange-500/15 border border-orange-500/30 text-orange-300">30 Mins</span>
+        </div>
+        <div id="out-duration-pills" class="grid grid-cols-3 gap-2">
+          <button type="button" data-mins="15" onclick="selectOutDuration(15)"
+            class="out-duration-chip py-2 px-2 rounded-xl border border-white/15 bg-slate-950/80 text-center cursor-pointer transition">
+            <div class="text-xs font-extrabold text-white">15m</div>
+            <div class="text-[9px] text-slate-400">Tea / Namaz</div>
+          </button>
+          <button type="button" data-mins="30" onclick="selectOutDuration(30)"
+            class="out-duration-chip py-2 px-2 rounded-xl border border-white/15 bg-slate-950/80 text-center cursor-pointer transition">
+            <div class="text-xs font-extrabold text-white">30m</div>
+            <div class="text-[9px] text-slate-400">Meal Break</div>
+          </button>
+          <button type="button" data-mins="45" onclick="selectOutDuration(45)"
+            class="out-duration-chip py-2 px-2 rounded-xl border border-white/15 bg-slate-950/80 text-center cursor-pointer transition">
+            <div class="text-xs font-extrabold text-white">45m</div>
+            <div class="text-[9px] text-slate-400">Extended</div>
+          </button>
+          <button type="button" data-mins="60" onclick="selectOutDuration(60)"
+            class="out-duration-chip py-2 px-2 rounded-xl border border-white/15 bg-slate-950/80 text-center cursor-pointer transition">
+            <div class="text-xs font-extrabold text-white">1h</div>
+            <div class="text-[9px] text-slate-400">Market Run</div>
+          </button>
+          <button type="button" data-mins="80" onclick="selectOutDuration(80)"
+            class="out-duration-chip py-2 px-2 rounded-xl border border-white/15 bg-slate-950/80 text-center cursor-pointer transition">
+            <div class="text-xs font-extrabold text-white">1h 20m</div>
+            <div class="text-[9px] text-slate-400">Field Run</div>
+          </button>
+          <button type="button" data-mins="90" onclick="selectOutDuration(90)"
+            class="out-duration-chip py-2 px-2 rounded-xl border border-white/15 bg-slate-950/80 text-center cursor-pointer transition">
+            <div class="text-xs font-extrabold text-white">1h 30m</div>
+            <div class="text-[9px] text-slate-400">Special Duty</div>
+          </button>
+        </div>
+      </div>
+
+      <div id="out-offduty-info" class="hidden p-3 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 flex items-center gap-2.5 text-xs">
+        <i class="fa-solid fa-circle-check text-emerald-400 text-base shrink-0"></i>
+        <p class="text-[11px] text-emerald-300 leading-snug">
+          Employee's shift will be marked <strong>OFF DUTY</strong> and total worked hours for today will be calculated automatically.
+        </p>
       </div>
 
       <div class="p-3 rounded-xl bg-rose-950/40 border border-rose-500/35 flex items-center justify-between gap-2">
@@ -2400,13 +2491,93 @@ html.light .main-nav-btn.main-nav-active #wa-badge-count {
         </button>
       </div>
 
-      <div class="flex justify-end gap-2 pt-2">
+      <div class="flex justify-end gap-2 pt-1">
         <button type="button" onclick="closeOutModal()" class="px-4 py-2 rounded-xl bg-white/5 text-xs font-bold text-slate-300 cursor-pointer">Cancel</button>
-        <button type="submit" class="px-5 py-2 rounded-xl bg-orange-600 hover:bg-orange-500 text-white text-xs font-bold cursor-pointer">
+        <button type="submit" id="out-confirm-submit-btn" class="px-5 py-2 rounded-xl bg-orange-600 hover:bg-orange-500 text-white text-xs font-bold cursor-pointer">
           Confirm OUT & Announce
         </button>
       </div>
     </form>
+  </div>
+</div>
+
+<!-- ===================================================================== -->
+<!-- CUSTOM IN-APP DATE & TIME PICKER MODAL (Replaces Native OS Wheel)     -->
+<!-- ===================================================================== -->
+<div id="m1t-datetime-modal" class="fixed inset-0 z-[180] hidden items-center justify-center bg-black/80 backdrop-blur-sm p-3 sm:p-4 overflow-y-auto">
+  <div class="glass-card rounded-3xl max-w-sm w-full p-5 border border-amber-500/35 my-auto shadow-2xl space-y-3.5">
+    <div class="flex items-center justify-between border-b border-white/10 pb-2.5">
+      <h3 class="font-display text-sm sm:text-base font-extrabold text-white flex items-center gap-2">
+        <i class="fa-regular fa-calendar-days text-amber-400"></i> Set Deadline Date & Time
+      </h3>
+      <button type="button" onclick="closeCustomDatetimePicker()"
+        class="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 text-slate-300 hover:text-white flex items-center justify-center cursor-pointer">&times;</button>
+    </div>
+
+    <!-- Quick Presets -->
+    <div class="flex flex-wrap gap-1.5">
+      <button type="button" onclick="applyCustomDtPreset('plus2h')" class="px-2.5 py-1 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/30 text-[10px] font-bold text-amber-300 cursor-pointer">+2 Hours</button>
+      <button type="button" onclick="applyCustomDtPreset('today18')" class="px-2.5 py-1 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-[10px] font-semibold text-slate-300 cursor-pointer">Today 6 PM</button>
+      <button type="button" onclick="applyCustomDtPreset('today23')" class="px-2.5 py-1 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-[10px] font-semibold text-slate-300 cursor-pointer">Tonight 11 PM</button>
+      <button type="button" onclick="applyCustomDtPreset('tomorrow13')" class="px-2.5 py-1 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-[10px] font-semibold text-slate-300 cursor-pointer">Tomorrow 1 PM</button>
+      <button type="button" onclick="applyCustomDtPreset('tomorrow21')" class="px-2.5 py-1 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-[10px] font-semibold text-slate-300 cursor-pointer">Tomorrow 9 PM</button>
+    </div>
+
+    <!-- Month Calendar -->
+    <div class="p-3 rounded-2xl bg-slate-950/75 border border-white/10 space-y-2">
+      <div class="flex items-center justify-between">
+        <button type="button" onclick="shiftCustomDtMonth(-1)" class="w-7 h-7 rounded-lg bg-white/5 hover:bg-white/15 text-slate-300 flex items-center justify-center cursor-pointer">
+          <i class="fa-solid fa-chevron-left text-[10px]"></i>
+        </button>
+        <span id="m1t-dt-month-title" class="text-xs font-extrabold text-white">December 2026</span>
+        <button type="button" onclick="shiftCustomDtMonth(1)" class="w-7 h-7 rounded-lg bg-white/5 hover:bg-white/15 text-slate-300 flex items-center justify-center cursor-pointer">
+          <i class="fa-solid fa-chevron-right text-[10px]"></i>
+        </button>
+      </div>
+      <div class="grid grid-cols-7 gap-1 text-center text-[10px] font-bold text-slate-400">
+        <span>Su</span><span>Mo</span><span>Tu</span><span>We</span><span>Th</span><span>Fr</span><span>Sa</span>
+      </div>
+      <div id="m1t-dt-days" class="grid grid-cols-7 gap-1"></div>
+    </div>
+
+    <!-- Custom 12H Time Picker -->
+    <div class="p-3 rounded-2xl bg-slate-950/75 border border-white/10 space-y-2.5">
+      <div class="flex items-center justify-between gap-2">
+        <div class="flex items-center gap-1.5">
+          <button type="button" onclick="adjustCustomDtHour(-1)" class="w-7 h-8 rounded-lg bg-white/5 hover:bg-white/15 text-slate-200 font-bold cursor-pointer">-</button>
+          <span id="m1t-dt-hour" class="w-9 text-center text-sm font-extrabold text-white">02</span>
+          <button type="button" onclick="adjustCustomDtHour(1)" class="w-7 h-8 rounded-lg bg-white/5 hover:bg-white/15 text-slate-200 font-bold cursor-pointer">+</button>
+        </div>
+        <span class="text-sm font-extrabold text-slate-400">:</span>
+        <div class="flex items-center gap-1.5">
+          <button type="button" onclick="adjustCustomDtMinute(-5)" class="w-7 h-8 rounded-lg bg-white/5 hover:bg-white/15 text-slate-200 font-bold cursor-pointer">-</button>
+          <span id="m1t-dt-minute" class="w-9 text-center text-sm font-extrabold text-white">00</span>
+          <button type="button" onclick="adjustCustomDtMinute(5)" class="w-7 h-8 rounded-lg bg-white/5 hover:bg-white/15 text-slate-200 font-bold cursor-pointer">+</button>
+        </div>
+        <div class="flex rounded-xl bg-white/5 p-0.5 border border-white/10">
+          <button type="button" id="m1t-dt-am" onclick="setCustomDtAmPm('AM')" class="px-2.5 py-1.5 rounded-lg text-[11px] font-extrabold cursor-pointer">AM</button>
+          <button type="button" id="m1t-dt-pm" onclick="setCustomDtAmPm('PM')" class="px-2.5 py-1.5 rounded-lg text-[11px] font-extrabold cursor-pointer">PM</button>
+        </div>
+      </div>
+      <div class="grid grid-cols-4 gap-1.5">
+        <button type="button" onclick="setCustomDtMinuteExact(0)" class="py-1 rounded-lg bg-white/5 hover:bg-white/15 text-[10px] font-bold text-slate-300 cursor-pointer">:00</button>
+        <button type="button" onclick="setCustomDtMinuteExact(15)" class="py-1 rounded-lg bg-white/5 hover:bg-white/15 text-[10px] font-bold text-slate-300 cursor-pointer">:15</button>
+        <button type="button" onclick="setCustomDtMinuteExact(30)" class="py-1 rounded-lg bg-white/5 hover:bg-white/15 text-[10px] font-bold text-slate-300 cursor-pointer">:30</button>
+        <button type="button" onclick="setCustomDtMinuteExact(45)" class="py-1 rounded-lg bg-white/5 hover:bg-white/15 text-[10px] font-bold text-slate-300 cursor-pointer">:45</button>
+      </div>
+    </div>
+
+    <div id="m1t-dt-preview" class="text-center text-xs font-bold text-amber-300 bg-amber-500/10 border border-amber-500/25 rounded-xl py-2 px-3">
+      11 Dec 2026 • 05:00 PM
+    </div>
+
+    <div class="flex items-center justify-between gap-2 pt-1">
+      <button type="button" onclick="clearCustomDatetimePicker()" class="px-3 py-2 rounded-xl bg-white/5 hover:bg-white/10 text-xs font-bold text-slate-400 cursor-pointer">Clear</button>
+      <div class="flex gap-2">
+        <button type="button" onclick="closeCustomDatetimePicker()" class="px-3.5 py-2 rounded-xl bg-white/5 hover:bg-white/10 text-xs font-bold text-slate-300 cursor-pointer">Cancel</button>
+        <button type="button" onclick="confirmCustomDatetimePicker()" class="px-4 py-2 rounded-xl ember-gradient text-white text-xs font-extrabold cursor-pointer">Set Deadline</button>
+      </div>
+    </div>
   </div>
 </div>
 
@@ -4313,12 +4484,15 @@ function openOutModal(uuid) {
   }
   document.getElementById('out-emp-uuid').value = uuid;
   document.getElementById('out-modal-subtitle').textContent = `Logging floor departure & countdown timer for ${emp.name} (${emp.empId})`;
-  const minsSel = document.getElementById('out-countdown-mins');
-  if (minsSel && emp.breakLimitMins) {
-    if ([...minsSel.options].some(o => Number(o.value) === Number(emp.breakLimitMins))) {
-      minsSel.value = String(emp.breakLimitMins);
-    }
-  }
+  const customInput = document.getElementById('out-custom-reason-input');
+  if (customInput) customInput.value = '';
+
+  const defaultMins = [15, 30, 45, 60, 80, 90].includes(Number(emp.breakLimitMins))
+    ? Number(emp.breakLimitMins)
+    : 30;
+  selectOutReason('Meal / Tea Break');
+  selectOutDuration(defaultMins);
+
   document.getElementById('out-reason-modal').classList.remove('hidden');
   document.getElementById('out-reason-modal').classList.add('flex');
 }
@@ -4328,8 +4502,69 @@ function closeOutModal() {
   document.getElementById('out-reason-modal').classList.remove('flex');
 }
 
+function selectOutReason(val) {
+  const hiddenInput = document.getElementById('out-reason-select');
+  if (hiddenInput) hiddenInput.value = val;
+
+  const isOffDuty = val.toLowerCase().includes('off duty');
+  const countdownWrap = document.getElementById('out-countdown-wrap');
+  const offDutyInfo = document.getElementById('out-offduty-info');
+  const submitBtn = document.getElementById('out-confirm-submit-btn');
+
+  if (countdownWrap) countdownWrap.classList.toggle('hidden', isOffDuty);
+  if (offDutyInfo) offDutyInfo.classList.toggle('hidden', !isOffDuty);
+  if (submitBtn) {
+    submitBtn.innerHTML = isOffDuty
+      ? '<i class="fa-solid fa-flag-checkered mr-1"></i> Confirm Off Duty'
+      : 'Confirm OUT & Announce';
+    submitBtn.className = isOffDuty
+      ? 'px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold cursor-pointer'
+      : 'px-5 py-2 rounded-xl bg-orange-600 hover:bg-orange-500 text-white text-xs font-bold cursor-pointer';
+  }
+
+  document.querySelectorAll('.out-reason-card').forEach(card => {
+    const active = card.dataset.reason === val;
+    const isOffCard = (card.dataset.reason || '').toLowerCase().includes('off duty');
+    card.classList.remove(
+      'bg-orange-600', 'bg-emerald-600', 'border-orange-500', 'border-emerald-500',
+      'shadow-lg', 'bg-slate-950/80', 'bg-emerald-500/10', 'border-white/15', 'border-emerald-500/30'
+    );
+    if (active) {
+      card.classList.add(isOffCard ? 'bg-emerald-600' : 'bg-orange-600', isOffCard ? 'border-emerald-500' : 'border-orange-500', 'shadow-lg');
+    } else {
+      card.classList.add(isOffCard ? 'bg-emerald-500/10' : 'bg-slate-950/80', isOffCard ? 'border-emerald-500/30' : 'border-white/15');
+    }
+  });
+
+  toggleCustomOutReason(val);
+}
+
+function selectOutDuration(mins) {
+  const num = Number(mins) || 30;
+  const hiddenMins = document.getElementById('out-countdown-mins');
+  if (hiddenMins) hiddenMins.value = String(num);
+
+  const badge = document.getElementById('out-duration-badge');
+  if (badge) {
+    badge.textContent = num >= 60
+      ? (num % 60 === 0 ? `${num / 60} Hour${num > 60 ? 's' : ''}` : `${Math.floor(num / 60)}h ${num % 60}m`)
+      : `${num} Mins`;
+  }
+
+  document.querySelectorAll('.out-duration-chip').forEach(chip => {
+    const active = Number(chip.dataset.mins) === num;
+    chip.classList.remove('bg-orange-600', 'border-orange-500', 'shadow-md', 'bg-slate-950/80', 'border-white/15');
+    if (active) {
+      chip.classList.add('bg-orange-600', 'border-orange-500', 'shadow-md');
+    } else {
+      chip.classList.add('bg-slate-950/80', 'border-white/15');
+    }
+  });
+}
+
 function toggleCustomOutReason(val) {
   const wrap = document.getElementById('out-custom-reason-wrap');
+  if (!wrap) return;
   if (val === 'CUSTOM') wrap.classList.remove('hidden');
   else wrap.classList.add('hidden');
 }
@@ -7130,6 +7365,244 @@ function populateTaskManagerDropdowns() {
   }
 }
 
+// Custom Branded Date & Time Picker State (Replaces native Android OS picker)
+const customDtState = {
+  targetInputId: 'tm-deadline',
+  targetLabelId: 'tm-deadline-label',
+  viewYear: 2026,
+  viewMonth: 11,
+  selectedDate: '', // YYYY-MM-DD
+  hour12: 5,
+  minute: 0,
+  ampm: 'PM',
+};
+
+function formatDeadlineDisplay(isoVal) {
+  if (!isoVal || !isoVal.includes('T')) return 'Select Date & Time...';
+  const [datePart, timePart] = isoVal.split('T');
+  const [y, m, d] = datePart.split('-').map(Number);
+  const [hh, mm] = (timePart || '12:00').split(':').map(Number);
+  if (!y || !m || !d || isNaN(hh) || isNaN(mm)) return isoVal;
+  const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  const ampm = hh >= 12 ? 'PM' : 'AM';
+  const h12 = hh % 12 || 12;
+  return `${String(d).padStart(2, '0')} ${months[m - 1] || ''} ${y} • ${String(h12).padStart(2, '0')}:${String(mm).padStart(2, '0')} ${ampm}`;
+}
+
+function getDefaultDeadlineIso() {
+  const pktNow = new Date(new Date().toLocaleString('en-US', { timeZone: 'Asia/Karachi' }));
+  pktNow.setHours(pktNow.getHours() + 2);
+  const roundedMins = Math.ceil(pktNow.getMinutes() / 15) * 15;
+  if (roundedMins >= 60) {
+    pktNow.setHours(pktNow.getHours() + 1);
+    pktNow.setMinutes(0, 0, 0);
+  } else {
+    pktNow.setMinutes(roundedMins, 0, 0);
+  }
+  const y = pktNow.getFullYear();
+  const m = String(pktNow.getMonth() + 1).padStart(2, '0');
+  const d = String(pktNow.getDate()).padStart(2, '0');
+  const hh = String(pktNow.getHours()).padStart(2, '0');
+  const mm = String(pktNow.getMinutes()).padStart(2, '0');
+  return `${y}-${m}-${d}T${hh}:${mm}`;
+}
+
+function setTmDeadlineValue(isoVal) {
+  const hiddenEl = document.getElementById('tm-deadline');
+  const labelEl = document.getElementById('tm-deadline-label');
+  if (hiddenEl) hiddenEl.value = isoVal || '';
+  if (labelEl) {
+    labelEl.textContent = isoVal ? formatDeadlineDisplay(isoVal) : 'Select Date & Time...';
+  }
+}
+
+function buildCustomDtIso() {
+  if (!customDtState.selectedDate) return '';
+  let h24 = customDtState.hour12 % 12;
+  if (customDtState.ampm === 'PM') h24 += 12;
+  return `${customDtState.selectedDate}T${String(h24).padStart(2, '0')}:${String(customDtState.minute).padStart(2, '0')}`;
+}
+
+function renderCustomDtCalendarAndTime() {
+  const monthsFull = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+  const monthTitle = document.getElementById('m1t-dt-month-title');
+  const daysGrid = document.getElementById('m1t-dt-days');
+  if (monthTitle) monthTitle.textContent = `${monthsFull[customDtState.viewMonth]} ${customDtState.viewYear}`;
+
+  const pktNow = new Date(new Date().toLocaleString('en-US', { timeZone: 'Asia/Karachi' }));
+  const todayStr = `${pktNow.getFullYear()}-${String(pktNow.getMonth() + 1).padStart(2, '0')}-${String(pktNow.getDate()).padStart(2, '0')}`;
+
+  if (daysGrid) {
+    const firstDow = new Date(customDtState.viewYear, customDtState.viewMonth, 1).getDay();
+    const totalDays = new Date(customDtState.viewYear, customDtState.viewMonth + 1, 0).getDate();
+    let html = '';
+    for (let i = 0; i < firstDow; i++) {
+      html += `<span></span>`;
+    }
+    for (let day = 1; day <= totalDays; day++) {
+      const dateStr = `${customDtState.viewYear}-${String(customDtState.viewMonth + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+      const isSelected = dateStr === customDtState.selectedDate;
+      const isToday = dateStr === todayStr;
+      const cls = isSelected
+        ? 'ember-gradient text-white font-extrabold shadow-md'
+        : (isToday
+          ? 'bg-amber-500/20 border border-amber-400/50 text-amber-300 font-bold'
+          : 'bg-white/5 hover:bg-white/15 text-slate-200 font-semibold');
+      html += `<button type="button" onclick="selectCustomDtDate('${dateStr}')" class="h-8 rounded-lg text-[11px] cursor-pointer transition ${cls}">${day}</button>`;
+    }
+    daysGrid.innerHTML = html;
+  }
+
+  const hrEl = document.getElementById('m1t-dt-hour');
+  const minEl = document.getElementById('m1t-dt-minute');
+  const amBtn = document.getElementById('m1t-dt-am');
+  const pmBtn = document.getElementById('m1t-dt-pm');
+  const prevEl = document.getElementById('m1t-dt-preview');
+
+  if (hrEl) hrEl.textContent = String(customDtState.hour12).padStart(2, '0');
+  if (minEl) minEl.textContent = String(customDtState.minute).padStart(2, '0');
+  if (amBtn) {
+    amBtn.className = customDtState.ampm === 'AM'
+      ? 'px-2.5 py-1.5 rounded-lg text-[11px] font-extrabold bg-amber-600 text-white cursor-pointer'
+      : 'px-2.5 py-1.5 rounded-lg text-[11px] font-extrabold text-slate-400 cursor-pointer';
+  }
+  if (pmBtn) {
+    pmBtn.className = customDtState.ampm === 'PM'
+      ? 'px-2.5 py-1.5 rounded-lg text-[11px] font-extrabold bg-amber-600 text-white cursor-pointer'
+      : 'px-2.5 py-1.5 rounded-lg text-[11px] font-extrabold text-slate-400 cursor-pointer';
+  }
+  if (prevEl) {
+    prevEl.textContent = formatDeadlineDisplay(buildCustomDtIso());
+  }
+}
+
+function openCustomDatetimePicker(inputId = 'tm-deadline', labelId = 'tm-deadline-label') {
+  customDtState.targetInputId = inputId;
+  customDtState.targetLabelId = labelId;
+  const rawVal = document.getElementById(inputId)?.value || getDefaultDeadlineIso();
+  const [datePart, timePart] = rawVal.includes('T') ? rawVal.split('T') : [rawVal, '17:00'];
+  const [y, m, d] = (datePart || '').split('-').map(Number);
+  const [hh, mm] = (timePart || '17:00').split(':').map(Number);
+
+  if (y && m && d) {
+    customDtState.viewYear = y;
+    customDtState.viewMonth = m - 1;
+    customDtState.selectedDate = `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+  } else {
+    const def = getDefaultDeadlineIso().split('T')[0];
+    const [dy, dm] = def.split('-').map(Number);
+    customDtState.viewYear = dy;
+    customDtState.viewMonth = dm - 1;
+    customDtState.selectedDate = def;
+  }
+
+  const h24 = isNaN(hh) ? 17 : hh;
+  customDtState.ampm = h24 >= 12 ? 'PM' : 'AM';
+  customDtState.hour12 = h24 % 12 || 12;
+  customDtState.minute = isNaN(mm) ? 0 : mm;
+
+  renderCustomDtCalendarAndTime();
+  const modal = document.getElementById('m1t-datetime-modal');
+  if (modal) {
+    modal.classList.remove('hidden');
+    modal.classList.add('flex');
+  }
+}
+
+function closeCustomDatetimePicker() {
+  const modal = document.getElementById('m1t-datetime-modal');
+  if (modal) {
+    modal.classList.add('hidden');
+    modal.classList.remove('flex');
+  }
+}
+
+function clearCustomDatetimePicker() {
+  const input = document.getElementById(customDtState.targetInputId);
+  const label = document.getElementById(customDtState.targetLabelId);
+  if (input) input.value = '';
+  if (label) label.textContent = 'Select Date & Time...';
+  closeCustomDatetimePicker();
+}
+
+function confirmCustomDatetimePicker() {
+  const iso = buildCustomDtIso();
+  const input = document.getElementById(customDtState.targetInputId);
+  const label = document.getElementById(customDtState.targetLabelId);
+  if (input) input.value = iso;
+  if (label) label.textContent = formatDeadlineDisplay(iso);
+  closeCustomDatetimePicker();
+}
+
+function shiftCustomDtMonth(delta) {
+  let m = customDtState.viewMonth + delta;
+  let y = customDtState.viewYear;
+  if (m < 0) { m = 11; y -= 1; }
+  if (m > 11) { m = 0; y += 1; }
+  customDtState.viewMonth = m;
+  customDtState.viewYear = y;
+  renderCustomDtCalendarAndTime();
+}
+
+function selectCustomDtDate(dateStr) {
+  customDtState.selectedDate = dateStr;
+  renderCustomDtCalendarAndTime();
+}
+
+function adjustCustomDtHour(delta) {
+  let h = customDtState.hour12 + delta;
+  if (h < 1) h = 12;
+  if (h > 12) h = 1;
+  customDtState.hour12 = h;
+  renderCustomDtCalendarAndTime();
+}
+
+function adjustCustomDtMinute(delta) {
+  let m = customDtState.minute + delta;
+  if (m < 0) m = 55;
+  if (m > 59) m = 0;
+  customDtState.minute = m;
+  renderCustomDtCalendarAndTime();
+}
+
+function setCustomDtMinuteExact(minVal) {
+  customDtState.minute = Number(minVal) || 0;
+  renderCustomDtCalendarAndTime();
+}
+
+function setCustomDtAmPm(val) {
+  customDtState.ampm = val === 'AM' ? 'AM' : 'PM';
+  renderCustomDtCalendarAndTime();
+}
+
+function applyCustomDtPreset(preset) {
+  const pktNow = new Date(new Date().toLocaleString('en-US', { timeZone: 'Asia/Karachi' }));
+  if (preset === 'plus2h') {
+    pktNow.setHours(pktNow.getHours() + 2);
+  } else if (preset === 'today18') {
+    pktNow.setHours(18, 0, 0, 0);
+  } else if (preset === 'today23') {
+    pktNow.setHours(23, 0, 0, 0);
+  } else if (preset === 'tomorrow13') {
+    pktNow.setDate(pktNow.getDate() + 1);
+    pktNow.setHours(13, 0, 0, 0);
+  } else if (preset === 'tomorrow21') {
+    pktNow.setDate(pktNow.getDate() + 1);
+    pktNow.setHours(21, 0, 0, 0);
+  }
+  const y = pktNow.getFullYear();
+  const m = pktNow.getMonth();
+  const d = pktNow.getDate();
+  customDtState.viewYear = y;
+  customDtState.viewMonth = m;
+  customDtState.selectedDate = `${y}-${String(m + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+  const h24 = pktNow.getHours();
+  customDtState.ampm = h24 >= 12 ? 'PM' : 'AM';
+  customDtState.hour12 = h24 % 12 || 12;
+  customDtState.minute = preset === 'plus2h' ? Math.floor(pktNow.getMinutes() / 5) * 5 : 0;
+  renderCustomDtCalendarAndTime();
+}
+
 function handleSaveTaskItem(e) {
   e.preventDefault();
   const editId = document.getElementById('tm-edit-task-id').value;
@@ -7142,6 +7615,11 @@ function handleSaveTaskItem(e) {
   const reviewer = document.getElementById('tm-reviewer').value.trim() || 'Admin / GM';
 
   if (!details || !assignedToUuid) return;
+  if (!deadline) {
+    showToast('Please select a Deadline Date & Time.', 'warning');
+    openCustomDatetimePicker('tm-deadline', 'tm-deadline-label');
+    return;
+  }
 
   if (editId) {
     const idx = tmState.tasks.findIndex(t => t.id === editId);
@@ -7185,6 +7663,7 @@ function resetTaskForm() {
   document.getElementById('tm-details').value = '';
   document.getElementById('tm-qty').value = '1';
   document.getElementById('tm-reviewer').value = '';
+  setTmDeadlineValue(getDefaultDeadlineIso());
   document.getElementById('tm-form-title').textContent = '+ Assign / Add New Task (Admin / CEO / GM / OM / RM)';
   document.getElementById('tm-submit-btn').innerHTML = `<i class="fa-solid fa-paper-plane mr-1"></i> Assign Task`;
   document.getElementById('tm-cancel-edit-btn').classList.add('hidden');
@@ -7199,7 +7678,7 @@ function editTaskItem(taskId) {
   document.getElementById('tm-handover-to').value = t.handoverToUuid || '';
   document.getElementById('tm-details').value = t.details;
   document.getElementById('tm-qty').value = t.qty || 1;
-  document.getElementById('tm-deadline').value = t.deadline || '';
+  setTmDeadlineValue(t.deadline || '');
   document.getElementById('tm-reviewer').value = t.reviewer || '';
   document.getElementById('tm-form-title').textContent = `Editing Task #${t.id}`;
   document.getElementById('tm-submit-btn').innerHTML = `<i class="fa-solid fa-check mr-1"></i> Save Changes`;
@@ -10235,6 +10714,9 @@ function toggleThemeMode() {
   const savedTheme = localStorage.getItem(THEME_STORAGE_KEY) || 'dark';
   applyThemeMode(savedTheme);
   loadLeaveOvertimeData();
+  if (typeof setTmDeadlineValue === 'function' && typeof getDefaultDeadlineIso === 'function') {
+    setTmDeadlineValue(getDefaultDeadlineIso());
+  }
   if (typeof injectTaskManagerNavButton === 'function') {
     injectTaskManagerNavButton();
   }
